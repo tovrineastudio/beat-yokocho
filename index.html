@@ -106,6 +106,17 @@
           <div id="fever-badge" hidden aria-live="polite">✦ FEVER ×1.5 ✦</div>
         </div>
 
+        <!-- Non-intrusive In-Play Character Voice Toast (never pauses or obscures notes) -->
+        <div id="story-toast" hidden aria-live="polite">
+          <div class="story-toast-avatar" id="story-toast-avatar" hidden>
+            <img id="story-toast-img" class="is-bustup" src="./assets/story/rizu-normal.webp" alt="">
+          </div>
+          <div class="story-toast-body">
+            <span class="story-toast-name" id="story-toast-name">リズ</span>
+            <p class="story-toast-text" id="story-toast-text"></p>
+          </div>
+        </div>
+
         <button type="button" id="skip-finale" hidden class="skip-finale-btn">スキップ ▶</button>
 
         <!-- Unified 5-Button Glowing Waveform Command Dock (← ↓ SPACE ↑ → ONLY) -->
@@ -171,12 +182,14 @@
           <span class="fs-label">FULLSCREEN</span>
         </button>
         <div class="intro">
-          <p class="edition">4 AREAS <b>／</b> 12 ORIGINAL SONGS <b>／</b> STREET RHYTHM ACTION</p>
+          <p class="edition">ビート横丁 <b>—</b> BEAT YOKOCHO</p>
           <h1>ビート<br><em>横丁</em><span class="star">✦</span></h1>
-          <p class="tagline">街が楽器。プレイそのものが演奏。</p>
-          <p class="copy">1ステージ＝1曲フル演奏。押した瞬間に街の楽器がリアルに鳴り響く。<br>フレーズを奏でて色彩を取り戻し、FINAL JAMで街をひとつにしよう。</p>
+          <p class="tagline">街を奏でろ。色を取り戻せ。</p>
+          <p class="copy">音楽が途切れ、色を失った街。<br>12の楽曲を奏で、4つの地区のビートをつなぎ、最後のフェスティバルを取り戻そう。</p>
           <div class="title-cta-row">
             <button type="button" id="start" class="primary">PLAY <span>✦</span></button>
+            <button type="button" id="title-prologue-btn" class="secondary">プロローグ</button>
+            <button type="button" id="title-ending-btn" class="secondary" hidden>エンディング</button>
             <button type="button" id="pwa-install-btn" class="secondary pwa-install-btn" data-pwa-install title="ホーム画面やPCにアプリとして追加">
               <svg class="pwa-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
               <span>アプリとしてインストール</span>
@@ -209,6 +222,7 @@
             <div id="stage-list" aria-label="ステージ一覧"></div>
             <article class="stage-detail">
               <div class="detail-checker" aria-hidden="true"></div>
+              <p id="stage-chapter-kicker" class="stage-chapter-kicker"></p>
               <p id="stage-meta" class="edition"></p>
               <h3 id="stage-name"></h3>
               <p id="stage-song-info" class="stage-song-info"></p>
@@ -222,7 +236,10 @@
             </article>
           </div>
           <div class="select-footer">
-            <button type="button" class="secondary" id="back-title">◀ タイトル</button>
+            <div class="select-footer-left">
+              <button type="button" class="secondary" id="back-title">◀ タイトル</button>
+              <button type="button" class="secondary" id="open-story-archive">ストーリー回想</button>
+            </div>
             <span id="app-version" class="version-tag">Ver.4.0</span>
           </div>
         </div>
@@ -263,6 +280,15 @@
           </div>
           <div id="breakdown" class="result-breakdown"></div>
           <div id="result-failure" class="result-failure" hidden></div>
+          <div id="result-story" class="result-story" hidden>
+            <div class="result-story-avatar">
+              <img id="result-story-img" class="is-bustup" src="./assets/story/rizu-normal.webp" alt="">
+            </div>
+            <div class="result-story-body">
+              <span id="result-story-speaker" class="result-story-speaker">リズ</span>
+              <p id="result-story-text" class="result-story-text"></p>
+            </div>
+          </div>
           <div id="result-next-rank" class="result-next-rank"></div>
           <div id="result-goal"></div>
           <div class="result-actions">
@@ -275,13 +301,89 @@
       </section>
 
       <section id="ending" class="screen" hidden aria-label="エンディング">
+        <div class="ending-backdrop" aria-hidden="true"></div>
+        <div class="ending-scrim" aria-hidden="true"></div>
         <div class="result-panel ending-panel">
           <div class="panel-checker" aria-hidden="true"></div>
           <p class="edition">FINAL FESTIVAL COMPLETE</p>
-          <h2>街がひとつの音になった <span>✦</span></h2>
-          <p>原宿からネオンの街まで、12曲の演奏がつながりフェスティバルに響いた。<br>街の色彩とビートは、いま最高潮に輝いている。</p>
+          <h2 class="ending-anthem">EVERY STREET HAS A BEAT. <span>✦</span></h2>
+          <p class="ending-the-end">THE END</p>
+          <p class="ending-summary">原宿も、レトロも、アンダーグラウンドも、ネオンも。<br>それぞれの音と色を保ったまま、再びつながった。</p>
+          <div class="ending-credits">
+            <strong>ビート横丁 — BEAT YOKOCHO</strong>
+            <span>Produced by Tovrinea Studio</span>
+          </div>
           <p id="ending-progress"></p>
-          <button type="button" id="ending-map" class="primary">ステージ選択へ <span>✦</span></button>
+          <div class="ending-actions">
+            <button type="button" id="ending-replay-btn" class="secondary">エピローグをもう一度</button>
+            <button type="button" id="ending-title" class="secondary">タイトルへ</button>
+            <button type="button" id="ending-map" class="primary">ステージ選択へ <span>✦</span></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Story Cinematic & Dialogue Overlay (Prologue, Chapters, Stage Intros/Clears, Talks, Epilogue) -->
+      <section id="story-overlay" class="screen story-overlay" hidden aria-label="ストーリー演出">
+        <div class="story-backdrop" id="story-backdrop" aria-hidden="true"></div>
+        <div class="story-scrim" aria-hidden="true"></div>
+        <div class="story-header">
+          <div class="story-meta-line">
+            <span id="story-kicker" class="story-kicker">PROLOGUE</span>
+            <span id="story-step-counter" class="story-step-counter">01 / 01</span>
+          </div>
+          <button type="button" id="story-skip" class="secondary story-skip-btn">スキップ ⏭</button>
+        </div>
+
+        <div class="story-cast" id="story-cast" aria-hidden="true">
+          <figure class="story-actor story-actor-left is-bustup" id="story-actor-left" hidden>
+            <img id="story-img-left" class="is-bustup" src="./assets/story/rizu-normal.webp" alt="">
+          </figure>
+          <figure class="story-actor story-actor-right" id="story-actor-right" hidden>
+            <img id="story-img-right" src="" alt="">
+          </figure>
+        </div>
+
+        <div class="story-card-stage" id="story-card-stage" hidden>
+          <article class="story-card" id="story-card">
+            <p class="story-card-kicker" id="story-card-kicker"></p>
+            <h2 class="story-card-title" id="story-card-title"></h2>
+            <p class="story-card-sub" id="story-card-sub" hidden></p>
+            <p class="story-card-body" id="story-card-body"></p>
+            <div class="story-card-actions">
+              <span class="story-key-hint">クリック ／ SPACE ／ Enter で進む</span>
+              <button type="button" id="story-card-next" class="primary">次へ <span>▶</span></button>
+            </div>
+          </article>
+        </div>
+
+        <div class="story-dialogue-stage" id="story-dialogue-stage" hidden>
+          <div class="story-dialogue-box" id="story-dialogue-box" role="button" tabindex="0">
+            <div class="story-speaker-row">
+              <strong id="story-speaker-name" class="story-speaker-name">リズ</strong>
+              <span id="story-speaker-role" class="story-speaker-role"></span>
+            </div>
+            <p id="story-dialogue-text" class="story-dialogue-text"></p>
+            <div class="story-dialogue-foot">
+              <span class="story-key-hint">クリック ／ SPACE で進む　·　ESC でスキップ</span>
+              <button type="button" id="story-next" class="primary story-next-btn">次へ <span>▶</span></button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Story Replay Archive Modal -->
+      <section id="story-archive-modal" class="screen modal-overlay" hidden aria-label="ストーリー回想">
+        <div class="modal-panel story-archive-panel">
+          <div class="panel-checker" aria-hidden="true"></div>
+          <div class="modal-head">
+            <div>
+              <p class="edition">STORY ARCHIVE</p>
+              <h2>ストーリー回想</h2>
+            </div>
+            <button type="button" id="story-archive-close" class="secondary">閉じる ✕</button>
+          </div>
+          <p class="story-archive-lead">オープニング・各章タイトル・登場人物との掛け合い・エンディングをいつでも見返せます。</p>
+          <div id="story-archive-list" class="story-archive-list"></div>
         </div>
       </section>
 

@@ -24,6 +24,7 @@ import {
   loadProgress,
   saveProgress,
   sanitizeSettings,
+  sanitizeStoryState,
   computeCalibrationSuggestion,
   exportSaveBackup,
   importSaveBackup
@@ -35,6 +36,21 @@ import {
   isIOSDevice,
   tryLockLandscape
 } from './pwa.js';
+import {
+  CHARACTERS,
+  CHAPTERS,
+  PROLOGUE_STEPS,
+  EPILOGUE_STEPS,
+  RIZU_GENERIC_LINES,
+  INPLAY_STORY_CUES,
+  PRELOAD_STORY_ASSETS,
+  resolveCharacterSprite,
+  getParticipatedCharacters,
+  buildPreStageStorySteps,
+  buildPostStageStorySteps,
+  getResultStoryQuote,
+  getStoryArchiveCatalog
+} from './story.js';
 
 const $ = id => document.getElementById(id);
 const canvasEl = $('street');
@@ -48,6 +64,7 @@ const testMode = new URLSearchParams(location.search).get('test') === '1';
 const storage = () => localStorage;
 const progress = loadProgress(testMode, storage);
 progress.settings = sanitizeSettings(progress.settings);
+progress.story = sanitizeStoryState(progress.story);
 const settings = progress.settings;
 const records = progress.records;
 const allowed = number => testMode || isUnlocked(number, records);
@@ -86,11 +103,14 @@ let routeFocusIndex = 0;
 let devPlayMode = 'manual'; // 'manual' | 'auto' | 'backing' | 'mute-player'
 let devMetroOn = false;
 
-// Modal states
+// Modal & story states
 let calibOpen = false;
 let calibResumedPause = false;
 let auditionOpen = false;
 let pwaGuideOpen = false;
+let storyOpen = false;
+let storyArchiveOpen = false;
+let storySession = null;
 let updateBannerDismissed = false;
 let pwa = null;
 
@@ -168,6 +188,10 @@ const newState = (mode, stage) => ({
   usedAutoPlay: false,
   songEnded: false,
   tutorialStage: 0,
+  storyToast: null,
+  storyToastQueue: [],
+  lastGenericToastAt: -99,
+  storyFlagsRun: { s01Restore: false, s01Link: false, s12FinalOpen: false, s12NovaJoin: false },
   fx: { waves: [], arcs: [], particles: [] }
 });
 
@@ -417,9 +441,11 @@ const show = mode => {
     $('link-cue').hidden = true;
     $('tutorial-cue').hidden = true;
     $('link-notice').hidden = true;
+    $('story-toast').hidden = true;
   }
+  if (mode === 'title') syncTitleStoryButtons();
   $('district').textContent = mode === 'title' ? 'ビート横丁' : areas[state.stage.area].name;
-  if (isPlaying) {
+  if (isPlaying || storyOpen) {
     $('pwa-update-banner').hidden = true;
   } else {
     if (mode === 'title' || mode === 'select') pwa?.checkForUpdate(false);
@@ -476,14 +502,14 @@ function fit() {
     hintEl.hidden = !showPortraitHint;
   }
 
-  const isPlayable = state.mode === 'play' && !manualPause && !calibOpen && !auditionOpen && !pwaGuideOpen;
+  const isPlayable = state.mode === 'play' && !manualPause && !calibOpen && !auditionOpen && !pwaGuideOpen && !storyOpen && !storyArchiveOpen;
   $('touch').hidden = true;
   $('wave-dock').hidden = !isPlayable;
   $('footer-help').textContent = isMobileMode()
     ? '流れてくるコマンドが左の枠に重なったら下の5ボタンをタップ'
     : '← ↓ ↑ → ＆ SPACE で街の楽器を演奏　／　⚙ 調整 で判定オフセット設定';
 
-  const shouldPause = active() && (manualPause || calibOpen || auditionOpen || pwaGuideOpen);
+  const shouldPause = active() && (manualPause || calibOpen || auditionOpen || pwaGuideOpen || storyOpen || storyArchiveOpen);
   if (shouldPause !== pauseIntent) {
     pauseIntent = shouldPause;
     clearInput();
@@ -723,7 +749,7 @@ $('pause-calib').onclick = () => openCalibModal();
 $('pause-retry').onclick = () => {
   manualPause = false;
   $('pause').hidden = true;
-  start(state.stage, state.selectedRoute?.id ?? null);
+  start(state.stage, state.selectedRoute?.id ?? null, { isRetry: true });
 };
 $('pause-map').onclick = () => {
   manualPause = false;
@@ -809,6 +835,10 @@ function selectStage(stage) {
     name.textContent = item.name;
   });
 
+  const chInfo = CHAPTERS[stage.area];
+  $('stage-chapter-kicker').textContent = stage.number === 12
+    ? 'FINAL CHAPTER — 最終章「OUR BEAT」'
+    : `${chInfo.numeral} — ${chInfo.title}`;
   $('stage-meta').textContent =
     `STAGE ${stageNo(stage.number)}　／　${songMeta.genre}　／　${songMeta.bpm} BPM　／　${formatClock(songMeta.durationSec)} (${songMeta.totalBars}小節)`;
   $('stage-name').textContent = stage.name;
@@ -852,10 +882,347 @@ function selectStage(stage) {
     : '未解放';
 }
 
+// --- Story Engine: Cinematic Sequence Player, In-Play Toasts & Replay Archive ---
+function syncTitleStoryButtons() {
+  const endBtn = $('title-ending-btn');
+  if (endBtn) {
+    endBtn.hidden = !(testMode || records[12]?.clear || progress.story?.seenEnding);
+  }
+}
+
+const preloadedStoryImages = new Map();
+function preloadStoryVisuals(extraUrls = []) {
+  const urls = [...PRELOAD_STORY_ASSETS, ...extraUrls];
+  for (const url of urls) {
+    if (!url || preloadedStoryImages.has(url)) continue;
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = url;
+    preloadedStoryImages.set(url, img);
+  }
+}
+preloadStoryVisuals();
+
+function setCharacterImage(imgEl, charObj, expression = null) {
+  if (!imgEl || !charObj) return;
+  const targetSrc = resolveCharacterSprite(charObj, expression);
+  imgEl.onerror = () => {
+    if (charObj.fallbackSprite && !imgEl.dataset.fallbackApplied) {
+      imgEl.dataset.fallbackApplied = '1';
+      imgEl.dataset.storySrc = charObj.fallbackSprite;
+      imgEl.src = charObj.fallbackSprite;
+    }
+  };
+  if (imgEl.dataset.storySrc !== targetSrc) {
+    delete imgEl.dataset.fallbackApplied;
+    imgEl.dataset.storySrc = targetSrc;
+    imgEl.src = targetSrc;
+  }
+  imgEl.alt = charObj.name || '';
+  imgEl.classList.toggle('is-bustup', Boolean(charObj.bustUp));
+  if (charObj.portraitPosition) {
+    imgEl.style.objectPosition = charObj.portraitPosition;
+  }
+}
+
+function renderStoryStep() {
+  if (!storySession) return;
+  const { steps, index } = storySession;
+  const step = steps[index];
+  if (!step) {
+    finishStorySequence();
+    return;
+  }
+
+  const overlay = $('story-overlay');
+  const accent = step.accent || '#ff4fa8';
+  overlay.style.setProperty('--story-accent', accent);
+  overlay.classList.remove('mood-vibrant', 'mood-mono', 'mood-spark', 'mood-fade', 'is-card-mode', 'is-still-scene');
+  overlay.classList.add(`mood-${step.mood || 'vibrant'}`);
+
+  const isCard = step.kind === 'card' || step.kind === 'mission';
+  const isStill = Boolean(step.still);
+  overlay.classList.toggle('is-card-mode', isCard);
+  overlay.classList.toggle('is-still-scene', isStill);
+
+  const bgEl = $('story-backdrop');
+  if (step.backdrop && bgEl.dataset.backdropSrc !== step.backdrop) {
+    bgEl.dataset.backdropSrc = step.backdrop;
+    bgEl.style.backgroundImage = `url("${step.backdrop}")`;
+    if (isStill) {
+      bgEl.classList.remove('is-still-enter');
+      void bgEl.offsetWidth;
+      bgEl.classList.add('is-still-enter');
+    } else {
+      bgEl.classList.remove('is-still-enter');
+    }
+  } else if (!isStill) {
+    bgEl.classList.remove('is-still-enter');
+  }
+
+  $('story-kicker').textContent = step.kicker || '';
+  $('story-step-counter').textContent = `${String(index + 1).padStart(2, '0')} / ${String(steps.length).padStart(2, '0')}`;
+
+  // Characters
+  const leftWrap = $('story-actor-left');
+  const rightWrap = $('story-actor-right');
+  const leftChar = step.leftChar ? CHARACTERS[step.leftChar] : null;
+  const rightChar = step.rightChar ? CHARACTERS[step.rightChar] : null;
+
+  if (leftChar) {
+    leftWrap.hidden = false;
+    leftWrap.classList.toggle('is-bustup', Boolean(leftChar.bustUp));
+    setCharacterImage($('story-img-left'), leftChar, step.leftExpr || null);
+    const isSpeaker = step.speaker === leftChar.id;
+    leftWrap.classList.toggle('is-speaking', isSpeaker);
+    leftWrap.classList.toggle('is-dim', !isCard && Boolean(step.speaker) && !isSpeaker);
+  } else {
+    leftWrap.hidden = true;
+  }
+
+  if (rightChar) {
+    rightWrap.hidden = false;
+    rightWrap.classList.toggle('is-bustup', Boolean(rightChar.bustUp));
+    setCharacterImage($('story-img-right'), rightChar, step.rightExpr || null);
+    const isSpeaker = step.speaker === rightChar.id;
+    rightWrap.classList.toggle('is-speaking', isSpeaker);
+    rightWrap.classList.toggle('is-dim', !isCard && Boolean(step.speaker) && !isSpeaker);
+  } else {
+    rightWrap.hidden = true;
+  }
+
+  const isLast = index === steps.length - 1;
+  if (isCard) {
+    $('story-card-stage').hidden = false;
+    $('story-dialogue-stage').hidden = true;
+    $('story-card-kicker').textContent = step.kicker || '';
+    $('story-card-title').textContent = step.title || '';
+    const subEl = $('story-card-sub');
+    subEl.textContent = step.sub || '';
+    subEl.hidden = !step.sub;
+    $('story-card-body').textContent = step.body || '';
+    $('story-card-next').innerHTML = step.ctaLabel
+      ? step.ctaLabel
+      : (isLast ? 'つづける <span>✦</span>' : '次へ <span>▶</span>');
+    $('story-card-next').focus({ preventScroll: true });
+  } else {
+    $('story-card-stage').hidden = true;
+    $('story-dialogue-stage').hidden = false;
+    const box = $('story-dialogue-box');
+    const sp = step.speaker ? CHARACTERS[step.speaker] : null;
+    box.classList.toggle('is-narration', !sp);
+    if (sp) {
+      $('story-speaker-name').textContent = sp.shortName || sp.name;
+      $('story-speaker-role').textContent = sp.role || '';
+    }
+    $('story-dialogue-text').textContent = step.text || '';
+    $('story-next').innerHTML = step.ctaLabel
+      ? step.ctaLabel
+      : (isLast ? 'つづける <span>✦</span>' : '次へ <span>▶</span>');
+    $('story-next').focus({ preventScroll: true });
+  }
+}
+
+function advanceStoryStep() {
+  if (!storySession) return;
+  music.playUI('click');
+  storySession.index++;
+  if (storySession.index >= storySession.steps.length) {
+    finishStorySequence();
+  } else {
+    renderStoryStep();
+  }
+}
+
+function finishStorySequence() {
+  if (!storySession) return;
+  const done = storySession.onDone;
+  storySession = null;
+  storyOpen = false;
+  $('story-overlay').hidden = true;
+  fit();
+  if (done) done();
+}
+
+function playStorySequence(steps, onDone = null) {
+  if (!Array.isArray(steps) || !steps.length) {
+    if (onDone) onDone();
+    return;
+  }
+  preloadStoryVisuals(steps.map(st => st.backdrop).filter(Boolean));
+  clearInput();
+  storyOpen = true;
+  storySession = { steps, index: 0, onDone };
+  $('pwa-update-banner').hidden = true;
+  $('story-overlay').hidden = false;
+  renderStoryStep();
+  fit();
+}
+
+$('story-next').onclick = e => {
+  e.stopPropagation();
+  advanceStoryStep();
+};
+$('story-card-next').onclick = e => {
+  e.stopPropagation();
+  advanceStoryStep();
+};
+$('story-dialogue-box').onclick = () => advanceStoryStep();
+$('story-skip').onclick = e => {
+  e.stopPropagation();
+  music.playUI('back');
+  finishStorySequence();
+};
+
+function openStoryArchiveModal() {
+  storyArchiveOpen = true;
+  const list = $('story-archive-list');
+  list.replaceChildren();
+  const items = getStoryArchiveCatalog(progress.story, records, testMode);
+  for (const item of items) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'story-archive-item' + (item.unlocked ? '' : ' is-locked');
+    btn.disabled = !item.unlocked;
+
+    const cat = document.createElement('span');
+    cat.className = 'story-archive-cat';
+    cat.textContent = item.category === 'MAIN' ? 'MAIN STORY' : item.category === 'CHAPTER' ? 'CHAPTER' : 'SESSION TALK';
+    const title = document.createElement('strong');
+    title.className = 'story-archive-title';
+    title.textContent = item.unlocked ? item.title : '？？？ （進行で解放）';
+    const sub = document.createElement('span');
+    sub.className = 'story-archive-sub';
+    sub.textContent = item.sub;
+    btn.append(cat, title, sub);
+
+    if (item.unlocked) {
+      btn.onclick = () => {
+        music.playUI('start');
+        closeStoryArchiveModal();
+        playStorySequence(item.steps, () => {
+          if (item.isEnding) {
+            showEndingCard();
+          } else {
+            openStoryArchiveModal();
+          }
+        });
+      };
+    }
+    list.append(btn);
+  }
+  $('story-archive-modal').hidden = false;
+  fit();
+}
+
+function closeStoryArchiveModal() {
+  storyArchiveOpen = false;
+  $('story-archive-modal').hidden = true;
+  fit();
+}
+
+$('open-story-archive').onclick = () => {
+  music.playUI('click');
+  openStoryArchiveModal();
+};
+$('story-archive-close').onclick = () => {
+  music.playUI('back');
+  closeStoryArchiveModal();
+};
+
+// In-Play Non-Intrusive Character Voice Toast (tied cleanly to song clock)
+function queueInPlayToast(s, speakerId, text, { durationSec = 2.8, priority = false, delaySec = 0, expr = null } = {}) {
+  if (!s || s.mode !== 'play' || !text) return;
+  const nowSec = s.time || 0;
+  if (!priority) {
+    if (s.storyToast && s.storyToast.priority && nowSec < s.storyToast.until) return;
+    if (s.storyToastQueue.length > 0) return;
+    if (nowSec - s.lastGenericToastAt < 9.5) return;
+    if (s.stage.number === 1 && nowSec < 25) return; // Don't crowd Stage 01 tutorial cues
+    s.lastGenericToastAt = nowSec;
+  }
+  const item = {
+    speakerId,
+    expr,
+    text,
+    showAt: nowSec + delaySec,
+    until: nowSec + delaySec + durationSec,
+    priority
+  };
+  if (delaySec > 0) {
+    s.storyToastQueue.push(item);
+  } else {
+    if (priority) s.storyToastQueue = s.storyToastQueue.filter(q => q.priority);
+    s.storyToast = item;
+  }
+}
+
+function syncInPlayStoryToast(s) {
+  const el = $('story-toast');
+  if (!el) return;
+  if (s.mode !== 'play') {
+    el.hidden = true;
+    return;
+  }
+  const t = s.time;
+  if (s.storyToast && t >= s.storyToast.until) {
+    s.storyToast = null;
+  }
+  if (!s.storyToast && s.storyToastQueue.length) {
+    const nextIdx = s.storyToastQueue.findIndex(q => t >= q.showAt);
+    if (nextIdx >= 0) {
+      s.storyToast = s.storyToastQueue.splice(nextIdx, 1)[0];
+    }
+  }
+  if (!s.storyToast) {
+    el.hidden = true;
+    return;
+  }
+  const key = `${s.storyToast.speakerId || 'nar'}|${s.storyToast.expr || ''}|${s.storyToast.text}`;
+  if (el.dataset.toastKey !== key) {
+    el.dataset.toastKey = key;
+    const sp = s.storyToast.speakerId ? CHARACTERS[s.storyToast.speakerId] : null;
+    const accent = sp?.accent || '#48f3ff';
+    el.style.setProperty('--toast-accent', accent);
+    const av = $('story-toast-avatar');
+    if (sp) {
+      av.hidden = false;
+      setCharacterImage($('story-toast-img'), sp, s.storyToast.expr || null);
+      $('story-toast-name').textContent = sp.shortName || sp.name;
+    } else {
+      av.hidden = true;
+      $('story-toast-name').textContent = 'SESSION';
+    }
+    $('story-toast-text').textContent = s.storyToast.text;
+  }
+  el.hidden = false;
+}
+
 $('start').onclick = async () => {
   await music.ensureUIReady(progress.muted);
   music.playUI('start');
-  openMap(stages.find(s => allowed(s.number) && !records[s.number]?.clear) ?? selected);
+  const targetStage = stages.find(s => allowed(s.number) && !records[s.number]?.clear) ?? selected;
+  if (!testMode && !progress.story.seenPrologue) {
+    progress.story.seenPrologue = true;
+    persist();
+    playStorySequence(PROLOGUE_STEPS, () => openMap(targetStage));
+    return;
+  }
+  openMap(targetStage);
+};
+$('title-prologue-btn').onclick = async () => {
+  await music.ensureUIReady(progress.muted);
+  music.playUI('start');
+  playStorySequence(PROLOGUE_STEPS, () => {
+    state = newState('title', stages[0]);
+    show('title');
+    $('start').focus({ preventScroll: true });
+  });
+};
+$('title-ending-btn').onclick = async () => {
+  await music.ensureUIReady(progress.muted);
+  music.playUI('start');
+  ending();
 };
 $('back-title').onclick = () => {
   music.playUI('back');
@@ -864,7 +1231,7 @@ $('back-title').onclick = () => {
   $('start').focus({ preventScroll: true });
 };
 $('play-stage').onclick = () => start(selected);
-$('retry').onclick = () => start(state.stage, state.selectedRoute?.id ?? null);
+$('retry').onclick = () => start(state.stage, state.selectedRoute?.id ?? null, { isRetry: true });
 $('result-map').onclick = () => {
   music.playUI('back');
   openMap(state.stage);
@@ -872,6 +1239,16 @@ $('result-map').onclick = () => {
 $('ending-map').onclick = () => {
   music.playUI('back');
   openMap(state.stage);
+};
+$('ending-title').onclick = () => {
+  music.playUI('back');
+  state = newState('title', stages[0]);
+  show('title');
+  $('start').focus({ preventScroll: true });
+};
+$('ending-replay-btn').onclick = () => {
+  music.playUI('start');
+  playStorySequence(EPILOGUE_STEPS, () => showEndingCard());
 };
 
 // --- Player-Driven Route Selection System (Branching Stages, Zero Timer Drain) ---
@@ -992,8 +1369,8 @@ function openRouteSelect(stage, defaultRouteId = null) {
   $('route-heading').focus({ preventScroll: true });
 }
 
-// --- Start Stage (Ver.4.0 Fixed Song Timeline) ---
-async function start(stage, presetRouteId = null) {
+// --- Start Stage (Ver.4.0 Fixed Song Timeline + Pre-Stage Story Hook) ---
+async function start(stage, presetRouteId = null, { isRetry = false } = {}) {
   if (starting || !allowed(stage.number)) return;
   if (stage.routeChoices?.length && !presetRouteId) {
     await music.ensureUIReady(progress.muted);
@@ -1003,10 +1380,28 @@ async function start(stage, presetRouteId = null) {
   const chosenRoute = presetRouteId && stage.routeChoices?.length
     ? stage.routeChoices.find(r => r.id === presetRouteId) || stage.routeChoices[0]
     : null;
-  await launchStagePlay(stage, chosenRoute);
+  await launchStagePlay(stage, chosenRoute, { isRetry });
 }
 
-async function launchStagePlay(stage, chosenRoute = null) {
+async function launchStagePlay(stage, chosenRoute = null, { isRetry = false } = {}) {
+  if (starting || !allowed(stage.number)) return;
+  const preSteps = (!testMode && !isRetry)
+    ? buildPreStageStorySteps(stage, getSongMeta(stage.number), progress.story)
+    : [];
+
+  if (preSteps.length > 0) {
+    if (stage.number === 12) progress.story.seenFinalChapter = true;
+    else progress.story.seenChapters[stage.area] = true;
+    progress.story.seenStageIntros[stage.number] = true;
+    persist();
+    playStorySequence(preSteps, () => beginStagePlayNow(stage, chosenRoute, { isRetry, justSawIntro: true }));
+    return;
+  }
+
+  await beginStagePlayNow(stage, chosenRoute, { isRetry, justSawIntro: false });
+}
+
+async function beginStagePlayNow(stage, chosenRoute = null, { isRetry = false, justSawIntro = false } = {}) {
   if (starting || !allowed(stage.number)) return;
   starting = true;
   manualPause = false;
@@ -1056,6 +1451,13 @@ async function launchStagePlay(stage, chosenRoute = null) {
   state.start = clock() + 0.18;
   lastUI = '';
   lastPromptKey = '';
+
+  // Non-blocking Rizu intro toast on retry or cleared-stage replay (zero interruption!)
+  if (isRetry) {
+    queueInPlayToast(state, 'rizu', RIZU_GENERIC_LINES.retry, { durationSec: 3.0, priority: true, delaySec: 0.35, expr: 'serious' });
+  } else if (!justSawIntro && records[stage.number]?.clear) {
+    queueInPlayToast(state, 'rizu', RIZU_GENERIC_LINES.replay, { durationSec: 3.4, priority: true, delaySec: 0.35, expr: 'normal' });
+  }
 
   $('hud-stage').textContent = chosenRoute
     ? `STAGE ${stageNo(stage.number)} - ${stage.name} (${chosenRoute.name.replace('ルート', '')})`
@@ -1313,6 +1715,13 @@ function checkAndOpenLinks(s, nowSec) {
       text: `✦ MUSIC LINK！${names} 開放`,
       until: nowSec + 2.8
     };
+    if (stage.number === 1 && !s.storyFlagsRun.s01Link) {
+      s.storyFlagsRun.s01Link = true;
+      queueInPlayToast(s, INPLAY_STORY_CUES.s01FirstLink.speaker, INPLAY_STORY_CUES.s01FirstLink.text, { durationSec: 3.4, priority: true, expr: INPLAY_STORY_CUES.s01FirstLink.expr });
+    } else if (stage.number === 12 && !s.storyFlagsRun.s12FinalOpen && newlyOpened.some(l => l.id === 'final')) {
+      s.storyFlagsRun.s12FinalOpen = true;
+      queueInPlayToast(s, INPLAY_STORY_CUES.s12FinalOpen.speaker, INPLAY_STORY_CUES.s12FinalOpen.text, { durationSec: 3.4, priority: true });
+    }
   }
   refreshHints(s);
 }
@@ -1352,6 +1761,20 @@ function finalizePlayPhase(s, phase) {
       detail: `${resolvedObj.label} 復活！`,
       x: hitX
     };
+
+    // Event-driven story reactions strictly synced to actual restoration state
+    if (s.stage.number === 1 && firstRestore && !s.storyFlagsRun.s01Restore) {
+      s.storyFlagsRun.s01Restore = true;
+      queueInPlayToast(s, INPLAY_STORY_CUES.s01FirstRestore.speaker, INPLAY_STORY_CUES.s01FirstRestore.text, { durationSec: 3.4, priority: true, expr: INPLAY_STORY_CUES.s01FirstRestore.expr });
+    } else if (s.stage.number === 12 && resolvedObj.id === 'h' && !s.storyFlagsRun.s12NovaJoin) {
+      s.storyFlagsRun.s12NovaJoin = true;
+      queueInPlayToast(s, INPLAY_STORY_CUES.s12NovaJoin1.speaker, INPLAY_STORY_CUES.s12NovaJoin1.text, { durationSec: 2.3, priority: true });
+      queueInPlayToast(s, INPLAY_STORY_CUES.s12NovaJoin2.speaker, INPLAY_STORY_CUES.s12NovaJoin2.text, { durationSec: 2.3, priority: true, delaySec: 2.4, expr: INPLAY_STORY_CUES.s12NovaJoin2.expr });
+    } else if (firstRestore) {
+      const pool = RIZU_GENERIC_LINES.restore;
+      queueInPlayToast(s, 'rizu', pool[s.restored.size % pool.length], { durationSec: 2.4, expr: 'happy' });
+    }
+
     checkAndOpenLinks(s, s.time);
   } else {
     // Phrase hit rate below threshold -> keep partial color, report clearly without stopping the song!
@@ -1402,12 +1825,18 @@ function updateSongTimeline(s) {
         }
       }
       if (phase.kind === 'FINAL_JAM') {
+        const s12United = s.stage.number === 12 && s.opened.has('final') && s.restored.has('h');
         s.linkCue = {
-          text: s.stage.number === 12
-            ? '✦ FINAL JAM — 全4地区の音がひとつになる！ ✦'
-            : '✦ FINAL JAM — 復活パート合流クライマックス！ ✦',
+          text: s12United
+            ? '✦ FINAL JAM — UNITY ANTHEM ✦'
+            : s.stage.number === 12
+              ? '✦ FINAL JAM — 全4地区の音がひとつになる！ ✦'
+              : '✦ FINAL JAM — 復活パート合流クライマックス！ ✦',
           until: s.time + 3.0
         };
+        if (s12United) {
+          queueInPlayToast(s, INPLAY_STORY_CUES.s12FinalJam.speaker, INPLAY_STORY_CUES.s12FinalJam.text, { durationSec: 3.0, priority: true, expr: INPLAY_STORY_CUES.s12FinalJam.expr });
+        }
       }
     } else if (phase.kind === 'OUTRO') {
       s.linkCue = {
@@ -1565,6 +1994,15 @@ function hitLane(lane) {
   };
 
   spawnHitFX(s, resolvedObj, hitResult, false, best.lane);
+
+  // Throttled short Rizu reactions on streak milestones (never replaces judgments or crowds screen)
+  if (s.streak === 12 || s.streak === 28 || s.streak === 52) {
+    const pool = RIZU_GENERIC_LINES.streak;
+    queueInPlayToast(s, 'rizu', pool[(s.streak / 4 | 0) % pool.length], { durationSec: 2.2, expr: 'happy' });
+  } else if (hitResult === 'PERFECT' && s.streak > 0 && s.streak % 20 === 0) {
+    const pool = RIZU_GENERIC_LINES.hit;
+    queueInPlayToast(s, 'rizu', pool[(s.streak / 20 | 0) % pool.length], { durationSec: 2.0, expr: 'happy' });
+  }
 }
 
 // --- Keyboard & Multi-Touch Input (Strictly ← ↓ SPACE ↑ →) ---
@@ -1616,6 +2054,28 @@ function flashOrbPress(lane) {
 }
 
 window.addEventListener('keydown', e => {
+  if (storyOpen) {
+    if (e.code === 'Escape' || e.key === 'Escape') {
+      e.preventDefault();
+      music.playUI('back');
+      finishStorySequence();
+      return;
+    }
+    if ((e.code === 'Space' || e.code === 'Enter' || e.code === 'ArrowRight') && !e.repeat) {
+      e.preventDefault();
+      advanceStoryStep();
+      return;
+    }
+    return;
+  }
+  if (storyArchiveOpen) {
+    if (e.code === 'Escape' || e.key === 'Escape') {
+      e.preventDefault();
+      music.playUI('back');
+      closeStoryArchiveModal();
+    }
+    return;
+  }
   if (pwaGuideOpen) {
     if (e.code === 'Escape' || e.key === 'Escape') {
       e.preventDefault();
@@ -1860,6 +2320,20 @@ function result() {
     failEl.hidden = true;
   }
 
+  const participatedChars = getParticipatedCharacters(stage.number, s.restored);
+  const resultQuote = getResultStoryQuote(stage, { clear: s.clear, unmetSummary, participatedChars });
+  const quoteBox = $('result-story');
+  if (quoteBox && resultQuote) {
+    const sp = CHARACTERS[resultQuote.speaker] || CHARACTERS.rizu;
+    quoteBox.style.setProperty('--quote-accent', sp.accent || '#ff4fa8');
+    setCharacterImage($('result-story-img'), sp, resultQuote.expr || null);
+    $('result-story-speaker').textContent = sp.shortName || sp.name;
+    $('result-story-text').textContent = resultQuote.text;
+    quoteBox.hidden = false;
+  } else if (quoteBox) {
+    quoteBox.hidden = true;
+  }
+
   $('result-next-rank').textContent = nextGoal;
   $('result-goal').textContent = s.clear
     ? (s.opened.size
@@ -1907,15 +2381,50 @@ function result() {
   }
   button.onclick = final ? ending : next ? () => openMap(next) : null;
   resultPointerButton = null;
-  show('results');
-  $('result-status').focus({ preventScroll: true });
+
+  const presentResults = () => {
+    syncTitleStoryButtons();
+    show('results');
+    $('result-status').focus({ preventScroll: true });
+  };
+
+  if (s.clear && !testMode) {
+    const post = buildPostStageStorySteps(stage, songChart, {
+      participatedChars,
+      storyFlags: progress.story,
+      records
+    });
+    if (post.steps.length > 0) {
+      for (const cid of post.newInteractions) progress.story.seenInteractions[cid] = true;
+      if (post.showClear) progress.story.seenStageClears[stage.number] = true;
+      if (post.unlockedAreaComplete !== null) progress.story.seenAreaCompletes[post.unlockedAreaComplete] = true;
+      if (post.unlockedFinal) progress.story.seenFinalUnlock = true;
+      if (stage.number === 12 && participatedChars.includes('nova')) progress.story.seenInteractions.nova = true;
+      persist();
+      show('results');
+      playStorySequence(post.steps, presentResults);
+      return;
+    }
+  }
+
+  presentResults();
+}
+
+function showEndingCard() {
+  state.mode = 'ending';
+  if (!testMode && records[12]?.clear) {
+    progress.story.seenEnding = true;
+    persist();
+  }
+  syncTitleStoryButtons();
+  $('ending-progress').textContent = '復活したステージ　' + Object.values(records).filter(r => r.clear).length + ' / 12';
+  show('ending');
+  $('ending-map').focus({ preventScroll: true });
 }
 
 function ending() {
   state.mode = 'ending';
-  $('ending-progress').textContent = '復活したステージ　' + Object.values(records).filter(r => r.clear).length + ' / 12';
-  show('ending');
-  $('ending-map').focus({ preventScroll: true });
+  playStorySequence(EPILOGUE_STEPS, () => showEndingCard());
 }
 
 // --- Live EQ Track Strip & Ver.4.0 HUD ---
@@ -2009,6 +2518,7 @@ function updateUI(s) {
   }
 
   updateActionPrompt(s);
+  syncInPlayStoryToast(s);
   if (testMode && s.mode === 'play') updateDevTelemetry(s);
 }
 
@@ -2695,10 +3205,10 @@ function syncPwaUI(pwaState) {
 }
 
 pwa = createPwaController({
-  isSafeToNotifyUpdate: () => !active() && !updateBannerDismissed,
+  isSafeToNotifyUpdate: () => !active() && !storyOpen && !updateBannerDismissed,
   onStateChange: syncPwaUI,
   onUpdateReady: () => {
-    if (!active() && !updateBannerDismissed) {
+    if (!active() && !storyOpen && !updateBannerDismissed) {
       $('pwa-update-banner').hidden = false;
     }
   }
@@ -2788,11 +3298,13 @@ $('save-import-file').addEventListener('change', async e => {
     for (const k of Object.keys(records)) delete records[k];
     Object.assign(records, restoredSave.records);
     Object.assign(settings, restoredSave.settings);
+    progress.story = sanitizeStoryState(restoredSave.story);
     progress.muted = restoredSave.muted;
     music.mute(progress.muted);
     music.setMix(settings);
     muteLabel();
     syncCalibUI();
+    syncTitleStoryButtons();
     persist();
     if (state.mode === 'select') selectStage(selected);
     if (statusEl) statusEl.textContent = 'セーブデータを復元しました ✓';

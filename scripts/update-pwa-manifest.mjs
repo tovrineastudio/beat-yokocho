@@ -17,6 +17,7 @@ const CORE_FILES = [
   './songs.js',
   './world.js',
   './progress.js',
+  './story.js',
   './pwa.js',
   './manifest.json',
   './pwa-assets.json',
@@ -48,13 +49,17 @@ function collectGameAssets() {
     }
   }
 
-  // 2. Any referenced override sprites in art.js (e.g., assets/aistudio/*.webp)
-  const artSrc = fs.readFileSync(path.join(rootDir, 'art.js'), 'utf8');
-  const refs = artSrc.matchAll(/['"](assets\/[^'"]+\.(?:webp|png|jpg|jpeg|svg))['"]/gi);
-  for (const m of refs) {
-    const rel = m[1];
-    if (fs.existsSync(path.join(rootDir, rel))) {
-      assetSet.add(`./${rel}`);
+  // 2. Any referenced override sprites in art.js and story.js (e.g., assets/aistudio/*.webp)
+  for (const srcFile of ['art.js', 'story.js']) {
+    const fullSrc = path.join(rootDir, srcFile);
+    if (!fs.existsSync(fullSrc)) continue;
+    const text = fs.readFileSync(fullSrc, 'utf8');
+    const refs = text.matchAll(/['"](?:\.\/)?(assets\/[^'"]+\.(?:webp|png|jpg|jpeg|svg))['"]/gi);
+    for (const m of refs) {
+      const rel = m[1];
+      if (fs.existsSync(path.join(rootDir, rel))) {
+        assetSet.add(`./${rel}`);
+      }
     }
   }
 

@@ -505,8 +505,53 @@ export function computeCalibrationSuggestion(deltasMs) {
   return { suggestedMs: snapped, suggestedJudgeOffsetMs: snapped, medianMs: clamped, sampleCount: clean.length, trend };
 }
 
+export function createDefaultStoryState() {
+  return {
+    seenPrologue: false,
+    seenChapters: {},
+    seenFinalChapter: false,
+    seenStageIntros: {},
+    seenStageClears: {},
+    seenAreaCompletes: {},
+    seenFinalUnlock: false,
+    seenInteractions: {},
+    seenEnding: false
+  };
+}
+
+export function sanitizeStoryState(raw) {
+  const cleanBoolMap = obj => {
+    const out = {};
+    if (obj && typeof obj === 'object') {
+      for (const [k, v] of Object.entries(obj)) {
+        if (v === true && String(k).length <= 32) out[String(k)] = true;
+      }
+    }
+    return out;
+  };
+  return {
+    seenPrologue: raw?.seenPrologue === true,
+    seenChapters: cleanBoolMap(raw?.seenChapters),
+    seenFinalChapter: raw?.seenFinalChapter === true,
+    seenStageIntros: cleanBoolMap(raw?.seenStageIntros),
+    seenStageClears: cleanBoolMap(raw?.seenStageClears),
+    seenAreaCompletes: cleanBoolMap(raw?.seenAreaCompletes),
+    seenFinalUnlock: raw?.seenFinalUnlock === true,
+    seenInteractions: cleanBoolMap(raw?.seenInteractions),
+    seenEnding: raw?.seenEnding === true
+  };
+}
+
 export function loadProgress(test, storage) {
-  if (test) return { records: {}, muted: false, settings: { ...DEFAULT_SETTINGS }, saveFormatVersion: SAVE_FORMAT_VERSION };
+  if (test) {
+    return {
+      records: {},
+      muted: false,
+      settings: { ...DEFAULT_SETTINGS },
+      story: createDefaultStoryState(),
+      saveFormatVersion: SAVE_FORMAT_VERSION
+    };
+  }
   try {
     const raw = JSON.parse(storage().getItem('street-jam-progress-v1'));
     const records = {};
@@ -518,10 +563,17 @@ export function loadProgress(test, storage) {
       records,
       muted: raw?.muted === true,
       settings: sanitizeSettings(raw?.settings),
+      story: sanitizeStoryState(raw?.story),
       saveFormatVersion: SAVE_FORMAT_VERSION
     };
   } catch {
-    return { records: {}, muted: false, settings: { ...DEFAULT_SETTINGS }, saveFormatVersion: SAVE_FORMAT_VERSION };
+    return {
+      records: {},
+      muted: false,
+      settings: { ...DEFAULT_SETTINGS },
+      story: createDefaultStoryState(),
+      saveFormatVersion: SAVE_FORMAT_VERSION
+    };
   }
 }
 
@@ -530,6 +582,7 @@ export function saveProgress(test, storage, progress) {
   try {
     storage().setItem('street-jam-progress-v1', JSON.stringify({
       ...progress,
+      story: sanitizeStoryState(progress?.story),
       saveFormatVersion: SAVE_FORMAT_VERSION
     }));
   } catch {}
@@ -552,6 +605,7 @@ export function exportSaveBackup(progress) {
     exportedAt: new Date().toISOString(),
     muted: progress?.muted === true,
     settings: sanitizeSettings(progress?.settings),
+    story: sanitizeStoryState(progress?.story),
     records: cleanRecords
   });
 }
@@ -575,6 +629,7 @@ export function importSaveBackup(rawText) {
       records,
       muted: parsed.muted === true,
       settings: sanitizeSettings(parsed.settings),
+      story: sanitizeStoryState(parsed.story),
       saveFormatVersion: SAVE_FORMAT_VERSION
     };
   } catch {
