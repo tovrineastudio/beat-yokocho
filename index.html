@@ -50,7 +50,7 @@
       <section id="hud" hidden aria-label="プレイ状況">
         <div class="hud-top">
           <div class="hud-brand-strip">
-            <span class="hud-logo">ビート<em>横丁</em></span>
+            <span class="hud-logo" id="hud-logo">ビート<em>横丁</em></span>
             <span class="hud-stage-label" id="hud-stage">STAGE 01 - FASHION STREET</span>
             <span class="hud-song-meta">
               <strong id="hud-song-title">NEON CATWALK</strong>
@@ -166,42 +166,48 @@
           <div class="panel-checker" aria-hidden="true"></div>
           <p class="edition" id="route-stage-meta">STAGE 01 ／ FASHION STREET</p>
           <h2 id="route-heading" tabindex="-1">演奏ルートを選択 <span>✦</span></h2>
-          <p class="route-sub">選んだルートで演奏する楽器・譜面・楽曲アレンジが変わります（1曲フル演奏）</p>
+          <p class="route-sub" id="route-sub">選んだルートで演奏する楽器・譜面・楽曲アレンジが変わります（1曲フル演奏）</p>
           <div id="route-cards" class="route-cards" role="radiogroup" aria-label="ルート一覧"></div>
           <div class="route-actions">
-            <span class="route-key-hint">カードで選択（← →） ／ スタートボタン・SPACE・Enterで開始</span>
+            <span class="route-key-hint" id="route-key-hint">カードで選択（← →） ／ スタートボタン・SPACE・Enterで開始</span>
             <button type="button" id="route-confirm" class="primary">このルートでスタート <span>✦</span></button>
           </div>
         </div>
       </section>
 
       <section id="title" class="screen" aria-label="タイトル画面">
-        <button type="button" id="title-fullscreen-btn" class="fs-btn fs-btn-title" data-fullscreen-toggle aria-pressed="false" title="全画面表示切替">
-          <svg class="fs-icon fs-icon-enter" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5M4 4l6 6M20 4l-6 6M4 20l6-6M20 20l-6-6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <svg class="fs-icon fs-icon-exit" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5M3 3l6 6M21 3l-6 6M3 21l6-6M21 21l-6-6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <span class="fs-label">FULLSCREEN</span>
-        </button>
+        <div class="title-top-actions">
+          <div id="title-lang-switch" class="lang-switch" role="group" aria-label="言語切替">
+            <button type="button" class="lang-btn" data-lang-btn="ja" aria-pressed="true">日本語</button>
+            <button type="button" class="lang-btn" data-lang-btn="en" aria-pressed="false">EN</button>
+          </div>
+          <button type="button" id="title-fullscreen-btn" class="fs-btn fs-btn-title" data-fullscreen-toggle aria-pressed="false" title="全画面表示切替">
+            <svg class="fs-icon fs-icon-enter" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5M4 4l6 6M20 4l-6 6M4 20l6-6M20 20l-6-6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <svg class="fs-icon fs-icon-exit" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5M3 3l6 6M21 3l-6 6M3 21l6-6M21 21l-6-6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="fs-label">FULLSCREEN</span>
+          </button>
+        </div>
         <div class="intro">
-          <p class="edition">ビート横丁 <b>—</b> BEAT YOKOCHO</p>
-          <h1>ビート<br><em>横丁</em><span class="star">✦</span></h1>
-          <p class="tagline">街を奏でろ。色を取り戻せ。</p>
-          <p class="copy">音楽が途切れ、色を失った街。<br>12の楽曲を奏で、4つの地区のビートをつなぎ、最後のフェスティバルを取り戻そう。</p>
+          <p class="edition" id="title-edition">ビート横丁 <b>—</b> BEAT YOKOCHO</p>
+          <h1 id="title-heading">ビート<br><em>横丁</em><span class="star">✦</span></h1>
+          <p class="tagline" id="title-tagline">街を奏でろ。色を取り戻せ。</p>
+          <p class="copy" id="title-copy">音楽が途切れ、色を失った街。<br>12の楽曲を奏で、4つの地区のビートをつなぎ、最後のフェスティバルを取り戻そう。</p>
           <div class="title-cta-row">
             <button type="button" id="start" class="primary">PLAY <span>✦</span></button>
             <button type="button" id="title-prologue-btn" class="secondary">プロローグ</button>
             <button type="button" id="title-ending-btn" class="secondary" hidden>エンディング</button>
             <button type="button" id="pwa-install-btn" class="secondary pwa-install-btn" data-pwa-install title="ホーム画面やPCにアプリとして追加">
               <svg class="pwa-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              <span>アプリとしてインストール</span>
+              <span id="pwa-install-label">アプリとしてインストール</span>
             </button>
           </div>
         </div>
         <div class="title-controls">
-          <b>CONTROLS</b>
-          <div class="guide-row"><kbd>← ↓ ↑ →</kbd><span>流れてくる矢印で楽器を演奏</span></div>
-          <div class="guide-row"><kbd>SPACE</kbd><span>強拍・決めフレーズのアクセント</span></div>
-          <div class="guide-row"><kbd>⚙ 調整</kbd><span>判定/表示オフセット＆音量バランス</span></div>
-          <div class="guide-row"><kbd>TOUCH</kbd><span>スマホは下の5ボタンをタップ</span></div>
+          <b id="controls-heading">CONTROLS</b>
+          <div class="guide-row"><kbd>← ↓ ↑ →</kbd><span id="ctrl-arrows-text">流れてくる矢印で楽器を演奏</span></div>
+          <div class="guide-row"><kbd>SPACE</kbd><span id="ctrl-space-text">強拍・決めフレーズのアクセント</span></div>
+          <div class="guide-row"><kbd id="ctrl-calib-key">⚙ 調整</kbd><span id="ctrl-calib-text">判定/表示オフセット＆音量バランス</span></div>
+          <div class="guide-row"><kbd>TOUCH</kbd><span id="ctrl-touch-text">スマホは下の5ボタンをタップ</span></div>
         </div>
       </section>
 
@@ -210,7 +216,7 @@
           <div class="select-heading">
             <div class="heading-left">
               <span class="kicker">WORLD MAP</span>
-              <h2>ステージ選択</h2>
+              <h2 id="select-heading">ステージ選択</h2>
             </div>
             <div class="progress-summary">
               <span id="campaign-count"></span>
@@ -278,19 +284,21 @@
               <div id="result-route-line" class="result-route-line"></div>
             </div>
           </div>
-          <div id="breakdown" class="result-breakdown"></div>
-          <div id="result-failure" class="result-failure" hidden></div>
-          <div id="result-story" class="result-story" hidden>
-            <div class="result-story-avatar">
-              <img id="result-story-img" class="is-bustup" src="./assets/story/rizu-normal.webp" alt="">
+          <div class="result-scroll-body">
+            <div id="breakdown" class="result-breakdown"></div>
+            <div id="result-failure" class="result-failure" hidden></div>
+            <div id="result-story" class="result-story" hidden>
+              <div class="result-story-avatar">
+                <img id="result-story-img" class="is-bustup" src="./assets/story/rizu-normal.webp" alt="">
+              </div>
+              <div class="result-story-body">
+                <span id="result-story-speaker" class="result-story-speaker">リズ</span>
+                <p id="result-story-text" class="result-story-text"></p>
+              </div>
             </div>
-            <div class="result-story-body">
-              <span id="result-story-speaker" class="result-story-speaker">リズ</span>
-              <p id="result-story-text" class="result-story-text"></p>
-            </div>
+            <div id="result-next-rank" class="result-next-rank"></div>
+            <div id="result-goal"></div>
           </div>
-          <div id="result-next-rank" class="result-next-rank"></div>
-          <div id="result-goal"></div>
           <div class="result-actions">
             <button type="button" id="retry" class="secondary">リトライ</button>
             <button type="button" id="try-route" class="secondary route-alt-btn" hidden>別ルートに挑戦</button>
@@ -308,7 +316,7 @@
           <p class="edition">FINAL FESTIVAL COMPLETE</p>
           <h2 class="ending-anthem">EVERY STREET HAS A BEAT. <span>✦</span></h2>
           <p class="ending-the-end">THE END</p>
-          <p class="ending-summary">原宿も、レトロも、アンダーグラウンドも、ネオンも。<br>それぞれの音と色を保ったまま、再びつながった。</p>
+          <p class="ending-summary" id="ending-summary">原宿も、レトロも、アンダーグラウンドも、ネオンも。<br>それぞれの音と色を保ったまま、再びつながった。</p>
           <div class="ending-credits">
             <strong>ビート横丁 — BEAT YOKOCHO</strong>
             <span>Produced by Tovrinea Studio</span>
@@ -350,7 +358,7 @@
             <p class="story-card-sub" id="story-card-sub" hidden></p>
             <p class="story-card-body" id="story-card-body"></p>
             <div class="story-card-actions">
-              <span class="story-key-hint">クリック ／ SPACE ／ Enter で進む</span>
+              <span class="story-key-hint" id="story-card-hint">クリック ／ SPACE ／ Enter で進む</span>
               <button type="button" id="story-card-next" class="primary">次へ <span>▶</span></button>
             </div>
           </article>
@@ -364,7 +372,7 @@
             </div>
             <p id="story-dialogue-text" class="story-dialogue-text"></p>
             <div class="story-dialogue-foot">
-              <span class="story-key-hint">クリック ／ SPACE で進む　·　ESC でスキップ</span>
+              <span class="story-key-hint" id="story-dialogue-hint">クリック ／ SPACE で進む　·　ESC でスキップ</span>
               <button type="button" id="story-next" class="primary story-next-btn">次へ <span>▶</span></button>
             </div>
           </div>
@@ -378,11 +386,11 @@
           <div class="modal-head">
             <div>
               <p class="edition">STORY ARCHIVE</p>
-              <h2>ストーリー回想</h2>
+              <h2 id="story-archive-heading">ストーリー回想</h2>
             </div>
             <button type="button" id="story-archive-close" class="secondary">閉じる ✕</button>
           </div>
-          <p class="story-archive-lead">オープニング・各章タイトル・登場人物との掛け合い・エンディングをいつでも見返せます。</p>
+          <p class="story-archive-lead" id="story-archive-lead">オープニング・各章タイトル・登場人物との掛け合い・エンディングをいつでも見返せます。</p>
           <div id="story-archive-list" class="story-archive-list"></div>
         </div>
       </section>
@@ -393,8 +401,8 @@
           <div class="panel-checker" aria-hidden="true"></div>
           <div class="modal-head">
             <div>
-              <p class="edition">TIMING CALIBRATION &amp; AUDIO MIX</p>
-              <h2>タイミング・音量調整</h2>
+              <p class="edition" id="calib-modal-kicker">SETTINGS — TIMING, AUDIO &amp; LANGUAGE</p>
+              <h2 id="calib-modal-title">設定（タイミング・音量・言語）</h2>
             </div>
             <div class="modal-head-actions">
               <button type="button" id="calib-full" class="secondary fs-btn fs-btn-menu" data-fullscreen-toggle aria-pressed="false" title="全画面表示切替">
@@ -406,12 +414,23 @@
             </div>
           </div>
 
+          <div class="lang-settings-bar">
+            <div class="lang-settings-copy">
+              <strong id="calib-lang-title">表示言語 / LANGUAGE</strong>
+              <small id="calib-lang-hint" class="calib-hint">日本語とEnglishを即座に切り替え、選択内容を保存します。</small>
+            </div>
+            <div id="calib-lang-switch" class="lang-switch lang-switch-modal" role="group" aria-label="言語切替">
+              <button type="button" class="lang-btn" data-lang-btn="ja" aria-pressed="true">日本語</button>
+              <button type="button" class="lang-btn" data-lang-btn="en" aria-pressed="false">English</button>
+            </div>
+          </div>
+
           <div class="calib-grid">
             <div class="calib-card">
-              <h3>タイミングオフセット</h3>
+              <h3 id="calib-timing-title">タイミングオフセット</h3>
               <div class="calib-row">
                 <div class="calib-label">
-                  <strong>判定オフセット</strong>
+                  <strong id="calib-judge-label">判定オフセット</strong>
                   <span id="calib-judge-val">0 ms</span>
                 </div>
                 <div class="calib-controls">
@@ -419,12 +438,12 @@
                   <input type="range" id="calib-judge-range" min="-200" max="200" step="5" value="0">
                   <button type="button" class="step-btn" data-calib="judge" data-delta="5">+5</button>
                 </div>
-                <small class="calib-hint">＋：遅めの入力をジャスト寄りにする（LATEが多いとき）／ −：早めの入力をジャスト寄りにする（EARLYが多いとき）</small>
+                <small class="calib-hint" id="calib-judge-hint">＋：遅めの入力をジャスト寄りにする（LATEが多いとき）／ −：早めの入力をジャスト寄りにする（EARLYが多いとき）</small>
               </div>
 
               <div class="calib-row">
                 <div class="calib-label">
-                  <strong>表示オフセット</strong>
+                  <strong id="calib-visual-label">表示オフセット</strong>
                   <span id="calib-visual-val">0 ms</span>
                 </div>
                 <div class="calib-controls">
@@ -432,7 +451,7 @@
                   <input type="range" id="calib-visual-range" min="-200" max="200" step="5" value="0">
                   <button type="button" class="step-btn" data-calib="visual" data-delta="5">+5</button>
                 </div>
-                <small class="calib-hint">＋：ノーツが少し早めに判定枠へ届く ／ −：ノーツが少し遅めに届く（音ズレ補正用）</small>
+                <small class="calib-hint" id="calib-visual-hint">＋：ノーツが少し早めに判定枠へ届く ／ −：ノーツが少し遅めに届く（音ズレ補正用）</small>
               </div>
 
               <div class="calib-tap-box">
@@ -449,21 +468,21 @@
             </div>
 
             <div class="calib-card">
-              <h3>音量バランス</h3>
+              <h3 id="calib-volume-title">音量バランス</h3>
               <div class="calib-row">
-                <div class="calib-label"><strong>マスター音量</strong><span id="vol-master-val">85%</span></div>
+                <div class="calib-label"><strong id="calib-vol-master-label">マスター音量</strong><span id="vol-master-val">85%</span></div>
                 <input type="range" id="vol-master" min="0" max="100" step="1" value="85">
               </div>
               <div class="calib-row">
-                <div class="calib-label"><strong>伴奏・バンド (BGM)</strong><span id="vol-bgm-val">82%</span></div>
+                <div class="calib-label"><strong id="calib-vol-bgm-label">伴奏・バンド (BGM)</strong><span id="vol-bgm-val">82%</span></div>
                 <input type="range" id="vol-bgm" min="0" max="100" step="1" value="82">
               </div>
               <div class="calib-row">
-                <div class="calib-label"><strong>プレイヤー演奏音</strong><span id="vol-player-val">96%</span></div>
+                <div class="calib-label"><strong id="calib-vol-player-label">プレイヤー演奏音</strong><span id="vol-player-val">96%</span></div>
                 <input type="range" id="vol-player" min="0" max="100" step="1" value="96">
               </div>
               <div class="calib-row">
-                <div class="calib-label"><strong>効果音・クリック (SFX)</strong><span id="vol-sfx-val">72%</span></div>
+                <div class="calib-label"><strong id="calib-vol-sfx-label">効果音・クリック (SFX)</strong><span id="vol-sfx-val">72%</span></div>
                 <input type="range" id="vol-sfx" min="0" max="100" step="1" value="72">
               </div>
               <p id="calib-latency-info" class="calib-hint">オーディオ出力レイテンシ自動補正: 0 ms</p>
@@ -473,7 +492,7 @@
           <div class="pwa-settings-strip">
             <div class="pwa-settings-block">
               <div class="pwa-settings-title">
-                <strong>PWA・オフライン＆アップデート</strong>
+                <strong id="calib-pwa-title">PWA・オフライン＆アップデート</strong>
                 <span id="pwa-offline-status" class="pwa-status-chip">オフライン準備を確認中...</span>
               </div>
               <div class="pwa-settings-actions">
@@ -483,7 +502,7 @@
             </div>
             <div class="pwa-settings-block">
               <div class="pwa-settings-title">
-                <strong>セーブデータ引き継ぎ（バックアップ）</strong>
+                <strong id="calib-save-title">セーブデータ引き継ぎ（バックアップ）</strong>
                 <span id="save-backup-status" class="pwa-status-chip">自動保存保護済み</span>
               </div>
               <div class="pwa-settings-actions">
@@ -491,7 +510,7 @@
                 <button type="button" id="save-import-btn" class="step-btn">読み込み (復元)</button>
                 <input type="file" id="save-import-file" accept=".json,application/json" hidden>
               </div>
-              <small class="calib-hint">アップデート時もセーブは維持されます。iPhoneのSafariとホーム画面PWA間で移行する際にご利用ください。</small>
+              <small class="calib-hint" id="calib-save-hint">アップデート時もセーブは維持されます。iPhoneのSafariとホーム画面PWA間で移行する際にご利用ください。</small>
             </div>
           </div>
         </div>
@@ -510,17 +529,17 @@
           </div>
 
           <div class="aud-selectors">
-            <label>ステージ
+            <label><span id="aud-stage-label">ステージ</span>
               <select id="aud-stage-select"></select>
             </label>
-            <label>ルート
+            <label><span id="aud-route-label">ルート</span>
               <select id="aud-route-select"></select>
             </label>
-            <label>ミックス
+            <label><span id="aud-mix-label">ミックス</span>
               <select id="aud-mix-mode">
-                <option value="full">完成アレンジ (Full Mix)</option>
-                <option value="backing">伴奏のみ (Backing Only)</option>
-                <option value="player">プレイヤー担当のみ (Player Only)</option>
+                <option value="full" id="aud-opt-full">完成アレンジ (Full Mix)</option>
+                <option value="backing" id="aud-opt-backing">伴奏のみ (Backing Only)</option>
+                <option value="player" id="aud-opt-player">プレイヤー担当のみ (Player Only)</option>
               </select>
             </label>
           </div>
@@ -539,13 +558,13 @@
           </div>
 
           <div class="aud-block">
-            <span class="aud-block-label">セクションジャンプ</span>
+            <span class="aud-block-label" id="aud-sections-label">セクションジャンプ</span>
             <div id="aud-sections" class="aud-chips"></div>
           </div>
 
           <div class="aud-block">
             <div class="aud-block-head">
-              <span class="aud-block-label">8パート SOLO / MUTE ミキサー</span>
+              <span class="aud-block-label" id="aud-mixer-label">8パート SOLO / MUTE ミキサー</span>
               <button type="button" id="aud-reset-mixer" class="step-btn">全解除</button>
             </div>
             <div id="aud-roles" class="aud-roles"></div>
@@ -559,13 +578,13 @@
           <div class="panel-checker" aria-hidden="true"></div>
           <div class="modal-head">
             <div>
-              <p class="edition">INSTALL ビート横丁 APP</p>
+              <p class="edition" id="pwa-guide-edition">INSTALL ビート横丁 APP</p>
               <h2 id="pwa-guide-title">ホーム画面に追加してアプリ起動</h2>
             </div>
             <button type="button" id="pwa-guide-close" class="secondary">閉じる ✕</button>
           </div>
           <div id="pwa-guide-body" class="pwa-guide-body"></div>
-          <p class="pwa-guide-note">※ インストールしなくても、通常のブラウザからそのままプレイできます。</p>
+          <p class="pwa-guide-note" id="pwa-guide-note">※ インストールしなくても、通常のブラウザからそのままプレイできます。</p>
         </div>
       </section>
 
@@ -580,13 +599,13 @@
 
       <div id="offline-badge" hidden role="status" aria-live="polite">
         <i class="offline-dot" aria-hidden="true"></i>
-        <span>オフラインモード（キャッシュでプレイ中）</span>
+        <span id="offline-badge-text">オフラインモード（キャッシュでプレイ中）</span>
       </div>
 
       <div id="fullscreen-notice" hidden role="status" aria-live="polite"></div>
 
       <footer id="bottom-bar">
-        <span class="footer-brand">ビート横丁 <small id="footer-version" class="footer-ver">Ver.4.0</small></span>
+        <span class="footer-brand"><span id="footer-brand-name">ビート横丁</span> <small id="footer-version" class="footer-ver">Ver.4.0</small></span>
         <span id="footer-help">← ↓ ↑ → ＆ SPACE で楽器を演奏　／　⚙ 調整 で判定オフセット設定</span>
       </footer>
       </div>

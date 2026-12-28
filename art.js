@@ -1,4 +1,5 @@
 import { areas, roles, laneY } from './world.js';
+import { getPropTagLabel, getObjectLabel, getLinkName, getRouteText, t } from './i18n.js';
 
 const W = 1200;
 const H = 675;
@@ -551,14 +552,16 @@ function drawSprite(g, s, x, y, sat, opts = {}) {
     }
     if (s.propTag) {
       g.filter = 'none';
-      const tw = Math.max(46, s.propTag.length * 11 + 14);
+      const tagText = getPropTagLabel(s.propTag);
+      g.font = '900 10px "M PLUS Rounded 1c", system-ui, sans-serif';
+      const tw = Math.max(46, g.measureText(tagText).width + 14);
       roundRectPath(g, s.w / 2 - tw / 2, s.h - 15, tw, 17, 4);
       g.fillStyle = '#171124eb';
       g.fill();
       g.strokeStyle = glow || '#ff6ec7';
       g.lineWidth = 1.4;
       g.stroke();
-      label(g, s.propTag, s.w / 2, s.h - 3, 10, '#fff5fc', 'center');
+      label(g, tagText, s.w / 2, s.h - 3, 10, '#fff5fc', 'center');
     }
     if (s.shopName) {
       g.filter = 'none';
@@ -1204,7 +1207,7 @@ function drawJudgment(g, sx, sy, feedback, streak, time) {
 }
 
 // --- Off-Screen Target Edge Indicator (compensates for zoomed framing) ---
-function drawOffscreenPointer(g, targetObj, cam, viewW, pulse) {
+function drawOffscreenPointer(g, stage, targetObj, cam, viewW, pulse) {
   if (!targetObj) return;
   const margin = 38;
   const leftEdge = cam + margin;
@@ -1219,7 +1222,8 @@ function drawOffscreenPointer(g, targetObj, cam, viewW, pulse) {
 
   g.save();
   g.translate(px + (isRight ? bob : -bob), py);
-  const labelText = (isRight ? `${targetObj.label} ▶` : `◀ ${targetObj.label}`);
+  const objLabel = getObjectLabel(stage, targetObj);
+  const labelText = (isRight ? `${objLabel} ▶` : `◀ ${objLabel}`);
   g.font = '900 13px "M PLUS Rounded 1c", system-ui, sans-serif';
   const tw = g.measureText(labelText).width + 22;
   const boxX = isRight ? -tw : 0;
@@ -1527,7 +1531,7 @@ export function render(g, state) {
 
       // Stylized floating route banner
       const mid = (start + end) / 2;
-      const tag = `${link.name} ✓`;
+      const tag = `${getLinkName(state.stage, link)} ✓`;
       g.font = '900 12px "M PLUS Rounded 1c", system-ui, sans-serif';
       const tw = g.measureText(tag).width + 16;
       roundRectPath(g, mid - tw / 2, SIDEWALK_Y + 4, tw, 20, 5);
@@ -1654,9 +1658,10 @@ export function render(g, state) {
 
     // Non-intrusive musical celebration banner cleanly showcasing the completed street & song
     if (state.clear) {
+      const routeTitle = state.selectedRoute ? getRouteText(state.stage, state.selectedRoute).name : '';
       const bannerTitle = isGrand
-        ? '✦ ALL 4 DISTRICTS UNITED — FINAL FESTIVAL ✦'
-        : `✦ ${state.selectedRoute ? state.selectedRoute.name + ' COMPLETE' : 'STAGE CLEAR'} — FULL MIX LIVE ✦`;
+        ? t('finaleBannerGrand')
+        : (routeTitle ? t('finaleBannerRoute', { route: routeTitle }) : t('finaleBannerClear'));
       g.save();
       g.font = '900 18px "Archivo Black", "M PLUS Rounded 1c", system-ui, sans-serif';
       const tw = Math.min(W - 80, g.measureText(bannerTitle).width + 44);
@@ -1677,7 +1682,7 @@ export function render(g, state) {
   }
 
   if (mode === 'play' && state.finaleAt === undefined) {
-    drawOffscreenPointer(g, state.goalsGuide?.target, cam, viewW, pulse);
+    drawOffscreenPointer(g, state.stage, state.goalsGuide?.target, cam, viewW, pulse);
   }
 
   // Crisp Taiko judgment callout anchored tightly to the Judgment Zone — dynamically avoids heroine boots!

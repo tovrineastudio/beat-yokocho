@@ -1,4 +1,5 @@
 // ビート横丁 Ver.4.0 — Separated Version Management, Calibration Settings, Per-Route Records & Unmet Condition Analysis
+import { getLang, normalizeLang, getLinkName, getObjectLabel } from './i18n.js';
 
 export const APP_VERSION = 'Ver.4.0';
 export const AUDIO_ENGINE_VERSION = '4.0.0';
@@ -35,6 +36,8 @@ const hasSet = value => value instanceof Set ? value : new Set(Array.isArray(val
  * Never reports an already-opened link or already-restored target as missing.
  */
 export function analyzeUnmetConditions(stage, { restored, opened, parts, selectedRoute = null } = {}) {
+  const lang = getLang();
+  const isEn = lang === 'en';
   const restoredSet = hasSet(restored);
   const openedSet = hasSet(opened);
   const currentRoles = parts instanceof Map ? parts.size : (Number.isFinite(parts) ? parts : 0);
@@ -58,8 +61,8 @@ export function analyzeUnmetConditions(stage, { restored, opened, parts, selecte
         if (!link) return { id, name: id, missingPairLabels: [] };
         const missingPairLabels = link.pair
           .filter(oid => !restoredSet.has(oid))
-          .map(oid => stage.byId?.[oid]?.label || oid);
-        return { id: link.id, name: link.name, missingPairLabels };
+          .map(oid => getObjectLabel(stage, oid, lang));
+        return { id: link.id, name: getLinkName(stage, link, lang), missingPairLabels };
       });
 
     const restoredTargets = reqHits
@@ -74,9 +77,9 @@ export function analyzeUnmetConditions(stage, { restored, opened, parts, selecte
         const gateOpen = !obj?.gate || openedSet.has(obj.gate);
         return {
           id,
-          label: obj?.label || id,
+          label: getObjectLabel(stage, obj || id, lang),
           gateId: obj?.gate || null,
-          gateName: gateLink?.name || null,
+          gateName: gateLink ? getLinkName(stage, gateLink, lang) : null,
           gateOpen,
           isFinal: id === reqHits[reqHits.length - 1]
         };
@@ -124,77 +127,143 @@ export function analyzeUnmetConditions(stage, { restored, opened, parts, selecte
   const unmetItems = [];
 
   for (const link of chosen.openedLinks) {
-    alreadyDone.push(`「${link.name}」開放済み ✓`);
+    const lname = getLinkName(stage, link, lang);
+    alreadyDone.push(isEn ? `${lname} unlocked ✓` : `「${lname}」開放済み ✓`);
   }
   for (const obj of chosen.restoredTargets) {
-    alreadyDone.push(`「${obj.label}」復活済み ✓`);
+    const olabel = getObjectLabel(stage, obj, lang);
+    alreadyDone.push(isEn ? `${olabel} restored ✓` : `「${olabel}」復活済み ✓`);
   }
   if (chosen.needRestored > 0 && chosen.remainRestored === 0) {
-    alreadyDone.push(`復活対象数 ${chosen.currentRestored}/${chosen.needRestored} 達成 ✓`);
+    alreadyDone.push(isEn
+      ? `Restored targets ${chosen.currentRestored}/${chosen.needRestored} ✓`
+      : `復活対象数 ${chosen.currentRestored}/${chosen.needRestored} 達成 ✓`);
   }
   if (chosen.needRoles > 0 && chosen.remainRoles === 0) {
-    alreadyDone.push(`音楽パート数 ${chosen.currentRoles}/${chosen.needRoles} 達成 ✓`);
+    alreadyDone.push(isEn
+      ? `Instrument parts ${chosen.currentRoles}/${chosen.needRoles} ✓`
+      : `音楽パート数 ${chosen.currentRoles}/${chosen.needRoles} 達成 ✓`);
   }
 
   for (const ml of chosen.missingLinks) {
-    const pairHint = ml.missingPairLabels.length
-      ? `（必要対象：${ml.missingPairLabels.join('・')}）`
-      : '';
-    unmetItems.push(`未成立の必須リンク：「${ml.name}」${pairHint}`);
+    if (isEn) {
+      const pairHint = ml.missingPairLabels.length
+        ? ` (Need: ${ml.missingPairLabels.join(', ')})`
+        : '';
+      unmetItems.push(`Missing Required Link: ${ml.name}${pairHint}`);
+    } else {
+      const pairHint = ml.missingPairLabels.length
+        ? `（必要対象：${ml.missingPairLabels.join('・')}）`
+        : '';
+      unmetItems.push(`未成立の必須リンク：「${ml.name}」${pairHint}`);
+    }
   }
   for (const mt of chosen.missingTargets) {
-    const roleTag = mt.isFinal ? '未復活の最終対象' : '未復活の必須対象';
-    if (mt.gateName && !mt.gateOpen) {
-      unmetItems.push(`${roleTag}：「${mt.label}」（まず「${mt.gateName}」を開放）`);
-    } else if (mt.gateName && mt.gateOpen) {
-      unmetItems.push(`${roleTag}：「${mt.label}」（エリア開放済み・フレーズ演奏で復活）`);
+    if (isEn) {
+      const roleTag = mt.isFinal ? 'Unrestored Final Target' : 'Unrestored Required Target';
+      if (mt.gateName && !mt.gateOpen) {
+        unmetItems.push(`${roleTag}: ${mt.label} (Unlock ${mt.gateName} first)`);
+      } else if (mt.gateName && mt.gateOpen) {
+        unmetItems.push(`${roleTag}: ${mt.label} (Area open — hit its phrase to restore)`);
+      } else {
+        unmetItems.push(`${roleTag}: ${mt.label}`);
+      }
     } else {
-      unmetItems.push(`${roleTag}：「${mt.label}」`);
+      const roleTag = mt.isFinal ? '未復活の最終対象' : '未復活の必須対象';
+      if (mt.gateName && !mt.gateOpen) {
+        unmetItems.push(`${roleTag}：「${mt.label}」（まず「${mt.gateName}」を開放）`);
+      } else if (mt.gateName && mt.gateOpen) {
+        unmetItems.push(`${roleTag}：「${mt.label}」（エリア開放済み・フレーズ演奏で復活）`);
+      } else {
+        unmetItems.push(`${roleTag}：「${mt.label}」`);
+      }
     }
   }
   if (chosen.needRestored > 0 && chosen.remainRestored > 0) {
-    unmetItems.push(`復活対象数が不足：現在 ${chosen.currentRestored} / 必要 ${chosen.needRestored}（あと ${chosen.remainRestored} 対象）`);
+    unmetItems.push(isEn
+      ? `Not enough restored targets: ${chosen.currentRestored} / ${chosen.needRestored} (${chosen.remainRestored} more needed)`
+      : `復活対象数が不足：現在 ${chosen.currentRestored} / 必要 ${chosen.needRestored}（あと ${chosen.remainRestored} 対象）`);
   }
   if (chosen.needRoles > 0 && chosen.remainRoles > 0) {
-    unmetItems.push(`音楽パート数が不足：現在 ${chosen.currentRoles} / 必要 ${chosen.needRoles}（あと ${chosen.remainRoles} パート）`);
+    unmetItems.push(isEn
+      ? `Not enough instrument parts: ${chosen.currentRoles} / ${chosen.needRoles} (${chosen.remainRoles} more needed)`
+      : `音楽パート数が不足：現在 ${chosen.currentRoles} / 必要 ${chosen.needRoles}（あと ${chosen.remainRoles} パート）`);
   }
 
-  let headline = '楽曲終了：クリア条件が未達成';
-  let nextAdvice = '各フレーズを演奏して未達成のクリア条件を完了しよう';
+  let headline = isEn ? 'Song Ended: Clear conditions unmet' : '楽曲終了：クリア条件が未達成';
+  let nextAdvice = isEn
+    ? 'Hit each phrase cleanly to finish the remaining clear goals.'
+    : '各フレーズを演奏して未達成のクリア条件を完了しよう';
 
   if (chosen.satisfied) {
-    headline = 'クリア条件達成';
-    nextAdvice = '全クリア条件を達成しました';
+    headline = isEn ? 'All Clear Conditions Met' : 'クリア条件達成';
+    nextAdvice = isEn ? 'All clear conditions completed!' : '全クリア条件を達成しました';
   } else if (chosen.missingLinks.length === 0 && chosen.missingTargets.length === 0 && chosen.remainRestored > 0) {
-    const openedName = chosen.openedLinks.map(l => `「${l.name}」`).join('・');
-    headline = `楽曲終了：復活対象数があと ${chosen.remainRestored} 対象不足（${chosen.currentRestored}/${chosen.needRestored}）`;
-    nextAdvice = openedName
-      ? `${openedName}は開放済み！あと ${chosen.remainRestored} 対象を復活させよう`
-      : `あと ${chosen.remainRestored} 対象を復活させよう`;
+    if (isEn) {
+      const openedName = chosen.openedLinks.map(l => getLinkName(stage, l, lang)).join(' & ');
+      headline = `Song Ended: Need ${chosen.remainRestored} more restored target(s) (${chosen.currentRestored}/${chosen.needRestored})`;
+      nextAdvice = openedName
+        ? `${openedName} is open! Restore ${chosen.remainRestored} more target(s) to clear.`
+        : `Restore ${chosen.remainRestored} more target(s) to clear.`;
+    } else {
+      const openedName = chosen.openedLinks.map(l => `「${l.name}」`).join('・');
+      headline = `楽曲終了：復活対象数があと ${chosen.remainRestored} 対象不足（${chosen.currentRestored}/${chosen.needRestored}）`;
+      nextAdvice = openedName
+        ? `${openedName}は開放済み！あと ${chosen.remainRestored} 対象を復活させよう`
+        : `あと ${chosen.remainRestored} 対象を復活させよう`;
+    }
   } else if (chosen.missingLinks.length === 0 && chosen.missingTargets.length > 0) {
     const target = chosen.missingTargets[0];
-    const openedName = chosen.openedLinks.map(l => `「${l.name}」`).join('・');
-    headline = `楽曲終了：${target.isFinal ? '最終対象' : '必須対象'}「${target.label}」が未復活`;
-    nextAdvice = openedName
-      ? `${openedName}は開放済み！次は「${target.label}」のフレーズを復活させよう`
-      : `次は「${target.label}」のフレーズを復活させよう`;
+    if (isEn) {
+      const openedName = chosen.openedLinks.map(l => getLinkName(stage, l, lang)).join(' & ');
+      headline = `Song Ended: ${target.isFinal ? 'Final target' : 'Required target'} "${target.label}" not restored`;
+      nextAdvice = openedName
+        ? `${openedName} is open! Hit "${target.label}" on your next run to restore it.`
+        : `Hit "${target.label}" on your next run to restore it.`;
+    } else {
+      const openedName = chosen.openedLinks.map(l => `「${l.name}」`).join('・');
+      headline = `楽曲終了：${target.isFinal ? '最終対象' : '必須対象'}「${target.label}」が未復活`;
+      nextAdvice = openedName
+        ? `${openedName}は開放済み！次は「${target.label}」のフレーズを復活させよう`
+        : `次は「${target.label}」のフレーズを復活させよう`;
+    }
   } else if (chosen.missingLinks.length > 0) {
     const first = chosen.missingLinks[0];
-    headline = `楽曲終了：必須リンク「${first.name}」が未成立`;
-    const pairStep = first.missingPairLabels.length
-      ? `「${first.missingPairLabels.join('」「')}」を復活させて「${first.name}」を開放しよう`
-      : `「${first.name}」のリンクを成立させよう`;
-    if (chosen.remainRestored > 0) {
-      nextAdvice = `${pairStep}（クリアには合計 ${chosen.needRestored} 対象・あと ${chosen.remainRestored} 対象の復活が必要）`;
-    } else if (chosen.missingTargets.length > 0) {
-      const finalTarget = chosen.missingTargets[chosen.missingTargets.length - 1];
-      nextAdvice = `${pairStep} → 最後に「${finalTarget.label}」を復活`;
+    if (isEn) {
+      headline = `Song Ended: Required Link "${first.name}" not opened`;
+      const pairStep = first.missingPairLabels.length
+        ? `Restore ${first.missingPairLabels.join(' & ')} to unlock ${first.name}`
+        : `Complete the ${first.name} link`;
+      if (chosen.remainRestored > 0) {
+        nextAdvice = `${pairStep} (${chosen.needRestored} restored targets total; ${chosen.remainRestored} more needed)`;
+      } else if (chosen.missingTargets.length > 0) {
+        const finalTarget = chosen.missingTargets[chosen.missingTargets.length - 1];
+        nextAdvice = `${pairStep} → then restore ${finalTarget.label}`;
+      } else {
+        nextAdvice = pairStep;
+      }
     } else {
-      nextAdvice = pairStep;
+      headline = `楽曲終了：必須リンク「${first.name}」が未成立`;
+      const pairStep = first.missingPairLabels.length
+        ? `「${first.missingPairLabels.join('」「')}」を復活させて「${first.name}」を開放しよう`
+        : `「${first.name}」のリンクを成立させよう`;
+      if (chosen.remainRestored > 0) {
+        nextAdvice = `${pairStep}（クリアには合計 ${chosen.needRestored} 対象・あと ${chosen.remainRestored} 対象の復活が必要）`;
+      } else if (chosen.missingTargets.length > 0) {
+        const finalTarget = chosen.missingTargets[chosen.missingTargets.length - 1];
+        nextAdvice = `${pairStep} → 最後に「${finalTarget.label}」を復活`;
+      } else {
+        nextAdvice = pairStep;
+      }
     }
   } else if (chosen.remainRoles > 0) {
-    headline = `楽曲終了：音楽パート数があと ${chosen.remainRoles} パート不足（${chosen.currentRoles}/${chosen.needRoles}）`;
-    nextAdvice = `異なる役割の対象をあと ${chosen.remainRoles} パート復活させよう`;
+    if (isEn) {
+      headline = `Song Ended: Need ${chosen.remainRoles} more instrument part(s) (${chosen.currentRoles}/${chosen.needRoles})`;
+      nextAdvice = `Restore ${chosen.remainRoles} more unique instrument role(s).`;
+    } else {
+      headline = `楽曲終了：音楽パート数があと ${chosen.remainRoles} パート不足（${chosen.currentRoles}/${chosen.needRoles}）`;
+      nextAdvice = `異なる役割の対象をあと ${chosen.remainRoles} パート復活させよう`;
+    }
   }
 
   return {
@@ -213,7 +282,7 @@ export function analyzeUnmetConditions(stage, { restored, opened, parts, selecte
  * - Rank is driven strictly by musical accuracy & consistency (never boosted to S by bonus points alone!)
  * - Stage Clear is evaluated independently from Performance Rank.
  */
-export function evaluatePerformance({ counts, maxCombo = 0, clear = false, unmetSummary = null, playableTotal = null }) {
+export function evaluatePerformance({ counts, maxCombo = 0, clear = false, unmetSummary = null, playableTotal = null, finalJamCounts = null }) {
   const perfect = counts?.PERFECT ?? 0;
   const good = counts?.GOOD ?? 0;
   const miss = counts?.MISS ?? 0;
@@ -222,6 +291,12 @@ export function evaluatePerformance({ counts, maxCombo = 0, clear = false, unmet
   const accuracy = totalNotes > 0 ? Math.round(((perfect * 1.0 + good * 0.5) / totalNotes) * 100) : 0;
   const hitRate = totalNotes > 0 ? Math.round((hitCount / totalNotes) * 100) : 0;
   const sComboTarget = Math.min(20, Math.max(8, Math.ceil(totalNotes * 0.25)));
+
+  const fjPerfect = finalJamCounts?.PERFECT ?? 0;
+  const fjGood = finalJamCounts?.GOOD ?? 0;
+  const fjMiss = finalJamCounts?.MISS ?? 0;
+  const fjTotal = fjPerfect + fjGood + fjMiss;
+  const finalJamAccuracy = fjTotal > 0 ? Math.round(((fjPerfect * 1.0 + fjGood * 0.5) / fjTotal) * 100) : null;
 
   // Pure rhythm rank (independent of stage clear — Section 33!)
   let rhythmRank = 'D';
@@ -242,32 +317,39 @@ export function evaluatePerformance({ counts, maxCombo = 0, clear = false, unmet
   // Therefore keep the honest rhythmRank!
   const rank = rhythmRank;
 
+  const isEn = getLang() === 'en';
   let nextGoal = '';
   if (!clear) {
-    nextGoal = unmetSummary?.nextAdvice || '各フレーズを演奏して未達成のクリア条件を完了しよう';
+    nextGoal = unmetSummary?.nextAdvice || (isEn
+      ? 'Hit each phrase cleanly to finish the remaining clear goals.'
+      : '各フレーズを演奏して未達成のクリア条件を完了しよう');
   } else if (rank === 'S') {
-    nextGoal = '✦ 最高ランク S 達成！別ルートのアレンジやフルコンボにも挑戦しよう';
+    nextGoal = isEn
+      ? '✦ TOP RANK S! Try an alternate route or aim for a Full Combo!'
+      : '✦ 最高ランク S 達成！別ルートのアレンジやフルコンボにも挑戦しよう';
   } else if (rank === 'A') {
     const tips = [];
-    if (accuracy < 90) tips.push(`精度をあと ${90 - accuracy}ポイント改善（現在 ${accuracy}% → 目標 90%）`);
-    if (hitRate < 94) tips.push(`成功率をあと ${94 - hitRate}ポイント改善（現在 ${hitRate}% → 目標 94%）`);
-    if (maxCombo < sComboTarget) tips.push(`最大コンボあと ${sComboTarget - maxCombo}（目標 ${sComboTarget}）`);
-    nextGoal = `Sランクまで：${tips.join(' ／ ')}`;
+    if (accuracy < 90) tips.push(isEn ? `+${90 - accuracy}% Accuracy (${accuracy}% → 90%)` : `精度をあと ${90 - accuracy}ポイント改善（現在 ${accuracy}% → 目標 90%）`);
+    if (hitRate < 94) tips.push(isEn ? `+${94 - hitRate}% Hit Rate (${hitRate}% → 94%)` : `成功率をあと ${94 - hitRate}ポイント改善（現在 ${hitRate}% → 目標 94%）`);
+    if (maxCombo < sComboTarget) tips.push(isEn ? `+${sComboTarget - maxCombo} Max Combo (Goal ${sComboTarget})` : `最大コンボあと ${sComboTarget - maxCombo}（目標 ${sComboTarget}）`);
+    nextGoal = isEn ? `For Rank S: ${tips.join(' · ')}` : `Sランクまで：${tips.join(' ／ ')}`;
   } else if (rank === 'B') {
     const tips = [];
-    if (accuracy < 78) tips.push(`精度をあと ${78 - accuracy}ポイント改善（現在 ${accuracy}% → 目標 78%）`);
-    if (hitRate < 82) tips.push(`成功率をあと ${82 - hitRate}ポイント改善（現在 ${hitRate}% → 目標 82%）`);
-    nextGoal = `Aランクまで：${tips.join(' ／ ')}`;
+    if (accuracy < 78) tips.push(isEn ? `+${78 - accuracy}% Accuracy (${accuracy}% → 78%)` : `精度をあと ${78 - accuracy}ポイント改善（現在 ${accuracy}% → 目標 78%）`);
+    if (hitRate < 82) tips.push(isEn ? `+${82 - hitRate}% Hit Rate (${hitRate}% → 82%)` : `成功率をあと ${82 - hitRate}ポイント改善（現在 ${hitRate}% → 目標 82%）`);
+    nextGoal = isEn ? `For Rank A: ${tips.join(' · ')}` : `Aランクまで：${tips.join(' ／ ')}`;
   } else if (rank === 'C') {
     const tips = [];
-    if (accuracy < 62) tips.push(`精度をあと ${62 - accuracy}ポイント改善（現在 ${accuracy}% → 目標 62%）`);
-    if (hitRate < 68) tips.push(`成功率をあと ${68 - hitRate}ポイント改善（現在 ${hitRate}% → 目標 68%）`);
-    nextGoal = `Bランクまで：${tips.join(' ／ ')}`;
+    if (accuracy < 62) tips.push(isEn ? `+${62 - accuracy}% Accuracy (${accuracy}% → 62%)` : `精度をあと ${62 - accuracy}ポイント改善（現在 ${accuracy}% → 目標 62%）`);
+    if (hitRate < 68) tips.push(isEn ? `+${68 - hitRate}% Hit Rate (${hitRate}% → 68%)` : `成功率をあと ${68 - hitRate}ポイント改善（現在 ${hitRate}% → 目標 68%）`);
+    nextGoal = isEn ? `For Rank B: ${tips.join(' · ')}` : `Bランクまで：${tips.join(' ／ ')}`;
   } else {
-    nextGoal = `Cランクまで：精度をあと ${Math.max(1, 45 - accuracy)}ポイント改善（現在 ${accuracy}% → 目標 45%）`;
+    nextGoal = isEn
+      ? `For Rank C: +${Math.max(1, 45 - accuracy)}% Accuracy (${accuracy}% → 45%)`
+      : `Cランクまで：精度をあと ${Math.max(1, 45 - accuracy)}ポイント改善（現在 ${accuracy}% → 目標 45%）`;
   }
 
-  return { rank, accuracy, hitRate, totalNotes, maxCombo, sComboTarget, nextGoal };
+  return { rank, rhythmRank, accuracy, hitRate, finalJamAccuracy, totalNotes, maxCombo, sComboTarget, nextGoal };
 }
 
 const sanitizeSlot = obj => {
@@ -544,9 +626,15 @@ export function sanitizeStoryState(raw) {
 
 export function loadProgress(test, storage) {
   if (test) {
+    let savedLang = null;
+    try {
+      const raw = JSON.parse(storage().getItem('street-jam-progress-v1'));
+      savedLang = normalizeLang(raw?.lang);
+    } catch {}
     return {
       records: {},
       muted: false,
+      lang: savedLang,
       settings: { ...DEFAULT_SETTINGS },
       story: createDefaultStoryState(),
       saveFormatVersion: SAVE_FORMAT_VERSION
@@ -562,6 +650,7 @@ export function loadProgress(test, storage) {
     return {
       records,
       muted: raw?.muted === true,
+      lang: normalizeLang(raw?.lang),
       settings: sanitizeSettings(raw?.settings),
       story: sanitizeStoryState(raw?.story),
       saveFormatVersion: SAVE_FORMAT_VERSION
@@ -570,6 +659,7 @@ export function loadProgress(test, storage) {
     return {
       records: {},
       muted: false,
+      lang: null,
       settings: { ...DEFAULT_SETTINGS },
       story: createDefaultStoryState(),
       saveFormatVersion: SAVE_FORMAT_VERSION
@@ -582,6 +672,7 @@ export function saveProgress(test, storage, progress) {
   try {
     storage().setItem('street-jam-progress-v1', JSON.stringify({
       ...progress,
+      lang: normalizeLang(progress?.lang),
       story: sanitizeStoryState(progress?.story),
       saveFormatVersion: SAVE_FORMAT_VERSION
     }));
@@ -604,6 +695,7 @@ export function exportSaveBackup(progress) {
     saveFormatVersion: SAVE_FORMAT_VERSION,
     exportedAt: new Date().toISOString(),
     muted: progress?.muted === true,
+    lang: normalizeLang(progress?.lang),
     settings: sanitizeSettings(progress?.settings),
     story: sanitizeStoryState(progress?.story),
     records: cleanRecords
@@ -628,6 +720,7 @@ export function importSaveBackup(rawText) {
     return {
       records,
       muted: parsed.muted === true,
+      lang: normalizeLang(parsed.lang),
       settings: sanitizeSettings(parsed.settings),
       story: sanitizeStoryState(parsed.story),
       saveFormatVersion: SAVE_FORMAT_VERSION

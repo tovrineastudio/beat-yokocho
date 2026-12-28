@@ -18,6 +18,7 @@ const CORE_FILES = [
   './world.js',
   './progress.js',
   './story.js',
+  './i18n.js',
   './pwa.js',
   './manifest.json',
   './pwa-assets.json',

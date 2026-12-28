@@ -1,5 +1,6 @@
 // ビート横丁 — STORY IMPLEMENTATION Ver.1.1
 // Main story script, character profiles, route-aware interactions, in-play reactions & archive catalog.
+import { getLang, STORY_EN, getCharacterText, getInPlayCueText, getRizuGenericLine, t } from './i18n.js';
 
 export const STORY_STILLS = {
   silentFade: './assets/story/still-silent-fade.webp',
@@ -766,13 +767,60 @@ export function getParticipatedCharacters(stageNumber, restoredIds) {
   return found;
 }
 
+export function getLocalizedCharacter(charId, lang = getLang()) {
+  const base = CHARACTERS[charId];
+  if (!base) return null;
+  const text = getCharacterText(base, lang);
+  return { ...base, ...text };
+}
+
+export function getLocalizedChapter(area, lang = getLang()) {
+  const base = CHAPTERS[area];
+  if (!base) return null;
+  if (lang !== 'en') return base;
+  const en = STORY_EN.chapters[area];
+  return en ? { ...base, ...en } : base;
+}
+
+export function getLocalizedFinalChapter(lang = getLang()) {
+  if (lang !== 'en') return FINAL_CHAPTER_CARD;
+  return { ...FINAL_CHAPTER_CARD, ...STORY_EN.finalChapterCard };
+}
+
+export function getLocalizedPrologueSteps(lang = getLang()) {
+  if (lang !== 'en') return PROLOGUE_STEPS;
+  return PROLOGUE_STEPS.map((step, i) => ({ ...step, ...(STORY_EN.prologue[i] || {}) }));
+}
+
+export function getLocalizedFinalUnlockSteps(lang = getLang()) {
+  if (lang !== 'en') return FINAL_UNLOCK_STEPS;
+  return FINAL_UNLOCK_STEPS.map((step, i) => ({ ...step, ...(STORY_EN.finalUnlock[i] || {}) }));
+}
+
+export function getLocalizedEpilogueSteps(lang = getLang()) {
+  if (lang !== 'en') return EPILOGUE_STEPS;
+  return EPILOGUE_STEPS.map((step, i) => ({ ...step, ...(STORY_EN.epilogue[i] || {}) }));
+}
+
+export function getLocalizedInPlayCue(cueId, lang = getLang()) {
+  const base = INPLAY_STORY_CUES[cueId];
+  if (!base) return null;
+  return { ...base, text: getInPlayCueText(cueId, base.text, lang) };
+}
+
+export function getLocalizedRizuLine(category, index = 0, lang = getLang()) {
+  const raw = RIZU_GENERIC_LINES[category];
+  const fallback = Array.isArray(raw) ? raw[index % raw.length] : (raw || '');
+  return getRizuGenericLine(category, index, fallback, lang);
+}
+
 /**
  * Build pre-stage story steps (Chapter card on first area entry + Stage pre-play lines on first stage entry).
  * Returns [] if everything has already been seen (so retries/replays never force long dialogues!).
  */
-export function buildPreStageStorySteps(stage, songMeta, storyFlags, { includeEvenIfSeen = false } = {}) {
+export function buildPreStageStorySteps(stage, songMeta, storyFlags, { includeEvenIfSeen = false, lang = getLang() } = {}) {
   const steps = [];
-  const ch = CHAPTERS[stage.area];
+  const ch = getLocalizedChapter(stage.area, lang);
   const st = STAGE_STORIES[stage.number];
   if (!st || !ch) return steps;
 
@@ -784,14 +832,15 @@ export function buildPreStageStorySteps(stage, songMeta, storyFlags, { includeEv
 
   if (needChapterCard) {
     if (stage.number === 12) {
+      const fc = getLocalizedFinalChapter(lang);
       steps.push({
         kind: 'card',
-        kicker: FINAL_CHAPTER_CARD.numeral,
-        title: FINAL_CHAPTER_CARD.title,
-        sub: FINAL_CHAPTER_CARD.sub,
-        body: FINAL_CHAPTER_CARD.body,
-        accent: FINAL_CHAPTER_CARD.accent,
-        backdrop: FINAL_CHAPTER_CARD.backdrop,
+        kicker: fc.numeral,
+        title: fc.title,
+        sub: fc.sub,
+        body: fc.body,
+        accent: fc.accent,
+        backdrop: fc.backdrop,
         still: true,
         mood: 'vibrant',
         leftChar: null
@@ -813,20 +862,22 @@ export function buildPreStageStorySteps(stage, songMeta, storyFlags, { includeEv
   }
 
   if (needStageIntro) {
-    const stageKicker = `STAGE ${String(stage.number).padStart(2, '0')} — ${stage.name} ／ ♪ ${songMeta?.title || ''}`;
+    const sep = lang === 'en' ? ' · ' : ' ／ ';
+    const stageKicker = `STAGE ${String(stage.number).padStart(2, '0')} — ${stage.name}${sep}♪ ${songMeta?.title || ''}`;
+    const enPre = lang === 'en' ? STORY_EN.stages[stage.number]?.pre : null;
     st.pre.forEach((line, idx) => {
       steps.push({
         kind: 'dialogue',
         kicker: stageKicker,
         speaker: line.speaker,
-        text: line.text,
+        text: (enPre && enPre[idx]) || line.text,
         accent: ch.accent,
         backdrop: stage.number === 12 ? STORY_STILLS.finalSession : ch.backdrop,
         still: stage.number === 12,
         mood: stage.number === 12 ? 'vibrant' : 'mono',
         leftChar: 'rizu',
         leftExpr: line.expr || 'normal',
-        ctaLabel: idx === st.pre.length - 1 ? '演奏スタート ▶' : undefined
+        ctaLabel: idx === st.pre.length - 1 ? t('storyPlayStartHtml', null, lang) : undefined
       });
     });
   }
@@ -846,10 +897,11 @@ export function buildPostStageStorySteps(stage, songMeta, {
   participatedChars = [],
   storyFlags = {},
   records = {},
-  includeStageClear = false
+  includeStageClear = false,
+  lang = getLang()
 }) {
   const steps = [];
-  const ch = CHAPTERS[stage.area];
+  const ch = getLocalizedChapter(stage.area, lang);
   const st = STAGE_STORIES[stage.number];
   const stageKicker = `STAGE ${String(stage.number).padStart(2, '0')} CLEAR — ${stage.name}`;
 
@@ -860,12 +912,14 @@ export function buildPostStageStorySteps(stage, songMeta, {
     if (!storyFlags?.seenInteractions?.[charId] && CHARACTER_INTERACTIONS[charId]) {
       newInteractions.push(charId);
       const inter = CHARACTER_INTERACTIONS[charId];
-      for (const line of inter.lines) {
+      const enInter = lang === 'en' ? STORY_EN.interactions[charId] : null;
+      const charInfo = getLocalizedCharacter(charId, lang);
+      inter.lines.forEach((line, idx) => {
         steps.push({
           kind: 'dialogue',
-          kicker: `SESSION TALK — ${CHARACTERS[charId]?.name || charId}`,
+          kicker: `SESSION TALK — ${charInfo?.name || charId}`,
           speaker: line.speaker,
-          text: line.text,
+          text: (enInter?.lines?.[idx]) || line.text,
           accent: CHARACTERS[charId]?.accent || ch.accent,
           backdrop: inter.backdrop || ch.backdrop,
           still: Boolean(inter.still),
@@ -874,19 +928,20 @@ export function buildPostStageStorySteps(stage, songMeta, {
           leftExpr: line.rizuExpr || 'normal',
           rightChar: charId
         });
-      }
+      });
     }
   }
 
   // 2. Stage clear story
   const showClear = includeStageClear || !storyFlags?.seenStageClears?.[stage.number];
   if (showClear && st?.clear?.length) {
-    for (const line of st.clear) {
+    const enClear = lang === 'en' ? STORY_EN.stages[stage.number]?.clear : null;
+    st.clear.forEach((line, idx) => {
       steps.push({
         kind: 'dialogue',
         kicker: stageKicker,
         speaker: line.speaker,
-        text: line.text,
+        text: (enClear && enClear[idx]) || line.text,
         accent: ch.accent,
         backdrop: line.backdrop || ch.backdrop,
         still: Boolean(line.still),
@@ -894,7 +949,7 @@ export function buildPostStageStorySteps(stage, songMeta, {
         leftChar: line.leftChar === null ? null : 'rizu',
         leftExpr: line.expr || 'happy'
       });
-    }
+    });
   }
 
   // 3. Area Complete card (Area 0 -> S03, Area 1 -> S06, Area 2 -> S09; checks all 3 stages in area cleared)
@@ -904,7 +959,8 @@ export function buildPostStageStorySteps(stage, songMeta, {
     const allThreeCleared = Boolean(records[base]?.clear && records[base + 1]?.clear && records[base + 2]?.clear);
     if (allThreeCleared && !storyFlags?.seenAreaCompletes?.[stage.area]) {
       unlockedAreaComplete = stage.area;
-      const ac = AREA_COMPLETE_SCENES[stage.area];
+      const acBase = AREA_COMPLETE_SCENES[stage.area];
+      const ac = lang === 'en' ? { ...acBase, ...(STORY_EN.areaComplete[stage.area] || {}) } : acBase;
       steps.push({
         kind: 'card',
         kicker: ac.kicker,
@@ -923,7 +979,7 @@ export function buildPostStageStorySteps(stage, songMeta, {
   let unlockedFinal = false;
   if ((stage.number === 10 || stage.number === 11) && records[10]?.clear && records[11]?.clear && !storyFlags?.seenFinalUnlock) {
     unlockedFinal = true;
-    steps.push(...FINAL_UNLOCK_STEPS);
+    steps.push(...getLocalizedFinalUnlockSteps(lang));
   }
 
   return {
@@ -938,70 +994,78 @@ export function buildPostStageStorySteps(stage, songMeta, {
 /**
  * Get the exact Rizu quote (with matching expression) to show inside the Results panel (Failure or Clear summary).
  */
-export function getResultStoryQuote(stage, { clear, unmetSummary, participatedChars = [] }) {
+export function getResultStoryQuote(stage, { clear, unmetSummary, participatedChars = [], lang = getLang() }) {
+  const isEn = lang === 'en';
   if (!clear) {
     if (stage.number === 12) {
       return {
         speaker: 'rizu',
         expr: 'serious',
-        text: '「まだ届いてない音がある。……大丈夫。もう一回、ちゃんとつなごう。」'
+        text: isEn ? STORY_EN.resultQuotes.fail12 : '「まだ届いてない音がある。……大丈夫。もう一回、ちゃんとつなごう。」'
       };
     }
     if (unmetSummary?.missingLinks?.length > 0) {
       return {
         speaker: 'rizu',
         expr: 'serious',
-        text: '「まだ音が足りないか、うまく重なってないみたい。次はつないでみせる。」'
+        text: isEn ? STORY_EN.resultQuotes.failLink : '「まだ音が足りないか、うまく重なってないみたい。次はつないでみせる。」'
       };
     }
     return {
       speaker: 'rizu',
       expr: 'serious',
-      text: '「んー、まだ噛み合ってないね。もう一回いこ。」'
+      text: isEn ? STORY_EN.resultQuotes.failGeneral : '「んー、まだ噛み合ってないね。もう一回いこ。」'
     };
   }
 
   // On clear, show Rizu's final clear line with its matching expression
   const st = STAGE_STORIES[stage.number];
-  const rizuClearLines = (st?.clear || []).filter(l => l.speaker === 'rizu');
-  if (rizuClearLines.length) {
-    const last = rizuClearLines[rizuClearLines.length - 1];
+  const clearLines = st?.clear || [];
+  const enClear = isEn ? STORY_EN.stages[stage.number]?.clear : null;
+  let lastIdx = -1;
+  clearLines.forEach((l, idx) => {
+    if (l.speaker === 'rizu') lastIdx = idx;
+  });
+  if (lastIdx >= 0) {
+    const last = clearLines[lastIdx];
     return {
       speaker: 'rizu',
       expr: last.expr || 'happy',
-      text: last.text
+      text: (enClear && enClear[lastIdx]) || last.text
     };
   }
   if (stage.number === 12 && participatedChars.includes('nova')) {
     return {
       speaker: 'nova',
-      text: '「いいビートだね。私も混ぜて。」'
+      text: isEn ? STORY_EN.resultQuotes.novaClear : '「いいビートだね。私も混ぜて。」'
     };
   }
   return {
     speaker: 'rizu',
     expr: stage.number === 12 ? 'gentle' : 'happy',
-    text: '「よし、つながった。」'
+    text: isEn ? STORY_EN.resultQuotes.clearFallback : '「よし、つながった。」'
   };
 }
 
 /**
  * Build interactive Story Archive items for replay modal.
  */
-export function getStoryArchiveCatalog(storyFlags = {}, records = {}, testMode = false) {
+export function getStoryArchiveCatalog(storyFlags = {}, records = {}, testMode = false, lang = getLang()) {
+  const isEn = lang === 'en';
   const cleared12 = Boolean(records[12]?.clear);
   const items = [
     {
       id: 'prologue',
       category: 'MAIN',
-      title: 'オープニング「MY BEAT / SILENT FADE」',
-      sub: '物語のはじまり',
+      title: isEn ? STORY_EN.archive.prologueTitle : 'オープニング「MY BEAT / SILENT FADE」',
+      sub: isEn ? STORY_EN.archive.prologueSub : '物語のはじまり',
       unlocked: true,
-      steps: PROLOGUE_STEPS
+      steps: getLocalizedPrologueSteps(lang)
     }
   ];
 
-  for (const ch of CHAPTERS) {
+  for (let area = 0; area < CHAPTERS.length; area++) {
+    const ch = getLocalizedChapter(area, lang);
     const unlocked = testMode || Boolean(storyFlags?.seenChapters?.[ch.area]);
     items.push({
       id: `chapter-${ch.area}`,
@@ -1027,35 +1091,37 @@ export function getStoryArchiveCatalog(storyFlags = {}, records = {}, testMode =
   items.push({
     id: 'final-unlock',
     category: 'MAIN',
-    title: 'FINAL STAGE UNLOCKED',
-    sub: '4つの地区をつなぐ最後のセッションへ',
+    title: isEn ? STORY_EN.archive.finalUnlockTitle : 'FINAL STAGE UNLOCKED',
+    sub: isEn ? STORY_EN.archive.finalUnlockSub : '4つの地区をつなぐ最後のセッションへ',
     unlocked: testMode || Boolean(storyFlags?.seenFinalUnlock) || cleared12,
-    steps: FINAL_UNLOCK_STEPS
+    steps: getLocalizedFinalUnlockSteps(lang)
   });
 
   items.push({
     id: 'epilogue',
     category: 'MAIN',
-    title: 'エンディング「NEXT BEAT」',
-    sub: 'FINAL FESTIVAL COMPLETE',
+    title: isEn ? STORY_EN.archive.epilogueTitle : 'エンディング「NEXT BEAT」',
+    sub: isEn ? STORY_EN.archive.epilogueSub : 'FINAL FESTIVAL COMPLETE',
     unlocked: testMode || cleared12 || Boolean(storyFlags?.seenEnding),
-    steps: EPILOGUE_STEPS,
+    steps: getLocalizedEpilogueSteps(lang),
     isEnding: true
   });
 
   for (const inter of Object.values(CHARACTER_INTERACTIONS)) {
     const unlocked = testMode || Boolean(storyFlags?.seenInteractions?.[inter.id]) || (inter.id === 'nova' && cleared12);
+    const enInter = isEn ? STORY_EN.interactions[inter.id] : null;
+    const charInfo = getLocalizedCharacter(inter.id, lang);
     items.push({
       id: `talk-${inter.id}`,
       category: 'TALK',
-      title: inter.title,
-      sub: inter.stageHint,
+      title: enInter?.title || inter.title,
+      sub: enInter?.stageHint || inter.stageHint,
       unlocked,
-      steps: inter.lines.map(line => ({
+      steps: inter.lines.map((line, idx) => ({
         kind: 'dialogue',
-        kicker: `SESSION TALK — ${CHARACTERS[inter.id]?.name || inter.id}`,
+        kicker: `SESSION TALK — ${charInfo?.name || inter.id}`,
         speaker: line.speaker,
-        text: line.text,
+        text: (enInter?.lines?.[idx]) || line.text,
         accent: CHARACTERS[inter.id]?.accent || '#ff4fa8',
         backdrop: inter.backdrop,
         still: Boolean(inter.still),

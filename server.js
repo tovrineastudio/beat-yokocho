@@ -7,8 +7,12 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const publicDir = path.join(__dirname, 'public');
 
-const PORT = Number(process.env.PORT) || 3000;
-const HOST = '0.0.0.0';
+const rawPort =
+  process.env.DEFAULT_APP_PORT && process.env.PORT === process.env.NGINX_PORT
+    ? process.env.DEFAULT_APP_PORT
+    : process.env.PORT;
+const PORT = Number(rawPort) || 3000;
+const HOST = process.env.HOST || '0.0.0.0';
 
 const blockedFiles = new Set([
   '/server.js',
@@ -53,6 +57,11 @@ function resolveSafeFile(baseDir, relPath) {
 }
 
 const server = http.createServer((req, res) => {
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204);
+    res.end();
+    return;
+  }
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.writeHead(405, { 'Content-Type': 'text/plain; charset=utf-8' });
     res.end('Method Not Allowed');
@@ -119,12 +128,20 @@ const server = http.createServer((req, res) => {
   stream.pipe(res);
 });
 
+server.on('error', err => {
+  console.error('Server failed to start:', err);
+  process.exit(1);
+});
+
 server.listen(PORT, HOST, () => {
-  console.log(`ビート横丁 server running at http://${HOST}:${PORT}`);
+  console.log(`Server running at http://${HOST}:${PORT}`);
 });
 
 for (const signal of ['SIGINT', 'SIGTERM']) {
   process.on(signal, () => {
+    const forceExit = setTimeout(() => process.exit(0), 500);
+    forceExit.unref?.();
     server.close(() => process.exit(0));
+    server.closeAllConnections?.();
   });
 }
