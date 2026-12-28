@@ -688,7 +688,7 @@ export function getPropTagLabel(tag, lang = currentLang) {
 export const WORLD_EN = {
   1: {
     theme: 'Sidewalk shopfront, or the club across the street?',
-    objective: 'Restore the MIX SHOP Window, or the Vocalist at Harajuku CLUB',
+    objective: 'Restore the Shop Window at MIX SHOP, or the Club Dancer at Harajuku CLUB',
     objects: {
       shutter: 'Shop Shutter',
       neon: 'Neon Sign',
@@ -748,7 +748,7 @@ export const WORLD_EN = {
         name: 'Decora Market Route',
         shortName: 'Decora',
         place: 'Sidewalk Stalls · Decora Market',
-        targetsLabel: 'Pin Shutter · Accessory Stand · Decora Chorus · Bead Drum',
+        targetsLabel: 'Pin Shop Shutter · Accessory Stand · Decora Market Chorus · Bead Drum',
         rhythmStyle: 'Snappy double-beats & lively layered rhythms',
         unlockLabel: 'Unlock Decora Market (4 total targets)',
         flowSteps: ['Pin Shop Shutter', 'Accessory Stand', 'Unlock Decora Market', 'Restore 4 Targets']
@@ -757,10 +757,10 @@ export const WORLD_EN = {
         name: 'Night Market Route',
         shortName: 'Night Market',
         place: 'Street Stalls · Night Market',
-        targetsLabel: 'Ribbon Speaker · Music Box · Night Lights · Stall Caller',
+        targetsLabel: 'Ribbon Stall Speaker · Variety Music Box · Night Market Lights · Stall Caller',
         rhythmStyle: 'Groove-driven night pop & sparkling rapid hits',
         unlockLabel: 'Unlock Night Market (4 total targets)',
-        flowSteps: ['Ribbon Speaker', 'Music Box', 'Unlock Night Market', 'Restore 4 Targets']
+        flowSteps: ['Ribbon Stall Speaker', 'Variety Music Box', 'Unlock Night Market', 'Restore 4 Targets']
       }
     }
   },
@@ -825,19 +825,19 @@ export const WORLD_EN = {
         name: 'PIXEL Room Route',
         shortName: 'PIXEL Room',
         place: 'PIXEL Room → Outdoor Stage',
-        targetsLabel: 'Coin Slot · PIXEL Cabinet · Sound Deck · Rhythm Cabinet',
+        targetsLabel: 'Coin Slot · PIXEL Cabinet · PIXEL Sound Deck · Rhythm Cabinet',
         rhythmStyle: 'Classic 8-bit arpeggios & crisp repeating phrases',
         unlockLabel: 'Unlock PIXEL Room → Outdoor Stage',
-        flowSteps: ['Coin Slot', 'PIXEL Cabinet', 'PIXEL Room', 'Sound Deck', 'Outdoor Stage']
+        flowSteps: ['Coin Slot', 'PIXEL Cabinet', 'PIXEL Room', 'PIXEL Sound Deck', 'Outdoor Stage']
       },
       boss: {
         name: 'BOSS Room Route',
         shortName: 'BOSS Room',
         place: 'BOSS Room → Victory Plaza',
-        targetsLabel: 'Coin Slot · BOSS Cabinet · Victory Call · Hi-Score Display',
+        targetsLabel: 'Coin Slot · BOSS Cabinet · BOSS Victory Call · Hi-Score Display',
         rhythmStyle: 'Sharp boss-battle runs & tricky accents',
         unlockLabel: 'Unlock BOSS Room → Victory Plaza',
-        flowSteps: ['Coin Slot', 'BOSS Cabinet', 'BOSS Room', 'Victory Call', 'Victory Plaza']
+        flowSteps: ['Coin Slot', 'BOSS Cabinet', 'BOSS Room', 'BOSS Victory Call', 'Victory Plaza']
       }
     }
   },
@@ -863,10 +863,10 @@ export const WORLD_EN = {
         name: 'Dance Floor Route',
         shortName: 'Dance Floor',
         place: 'Sidewalk · Dance Floor',
-        targetsLabel: 'Vintage Drum · Cafe Bass · Dance Keys',
+        targetsLabel: 'Vintage Shop Drum · Cafe Bass · Dance Keys',
         rhythmStyle: 'Classic four-on-the-floor disco groove',
         unlockLabel: 'Unlock Dance Floor',
-        flowSteps: ['Vintage Drum', 'Cafe Bass', 'Dance Floor', 'Dance Keys']
+        flowSteps: ['Vintage Shop Drum', 'Cafe Bass', 'Dance Floor', 'Dance Keys']
       },
       records: {
         name: 'Record Shop Route',
@@ -890,7 +890,7 @@ export const WORLD_EN = {
   },
   6: {
     theme: 'Layer three roles to power the sound rig and bring in the local chorus.',
-    objective: 'Unlock Outdoor Rig & Dance Plaza + restore the Local Chorus',
+    objective: 'Unlock Outdoor Sound Rig & Dance Plaza + restore the Local Chorus',
     objects: {
       a: 'Outdoor Drum',
       b: 'Bass Speaker',
@@ -904,7 +904,7 @@ export const WORLD_EN = {
       sound: 'Outdoor Sound Rig',
       dance: 'Dance Plaza'
     },
-    flowSteps: ['Unlock Outdoor Rig', 'Plaza Speaker', 'Unlock Dance Plaza', 'Local Chorus']
+    flowSteps: ['Unlock Outdoor Sound Rig', 'Plaza Speaker', 'Unlock Dance Plaza', 'Local Chorus']
   },
   7: {
     theme: 'Open the Mural Corridor or the Underpass shortcut into the back jam space.',
@@ -936,16 +936,16 @@ export const WORLD_EN = {
         name: 'Underpass Route',
         shortName: 'Underpass',
         place: 'Underpass Shortcut',
-        targetsLabel: 'Spray Cans · Keyboard · Underpass MC',
+        targetsLabel: 'Spray Paint Cans · Underpass Keyboard · Underpass MC',
         rhythmStyle: 'Rap-flow syncopation & bouncing rapid hits',
-        unlockLabel: 'Open Underpass & MC Stage',
-        flowSteps: ['Spray Cans', 'Keyboard', 'Underpass', 'Underpass MC']
+        unlockLabel: 'Open Underpass & Underpass MC',
+        flowSteps: ['Spray Paint Cans', 'Underpass Keyboard', 'Underpass', 'Underpass MC']
       }
     }
   },
   8: {
     theme: 'Pair the ramp drums with rail percussion and bass to open the central park.',
-    objective: 'Combine Ramp, Rail & Bass to unlock Central Park and restore its PA',
+    objective: 'Combine Skate Ramp, Rail Percussion & Handrail Bass to unlock Central Park and restore Central Park PA',
     objects: {
       a: 'Skate Ramp',
       b: 'Stair Synth',
@@ -958,11 +958,11 @@ export const WORLD_EN = {
     links: {
       park: 'Central Park'
     },
-    flowSteps: ['Skate Ramp', 'Rail Perc', 'Handrail Bass', 'Central Park', 'Central PA']
+    flowSteps: ['Skate Ramp', 'Rail Percussion', 'Handrail Bass', 'Central Park', 'Central Park PA']
   },
   9: {
     theme: 'Choose between two underground floors to match your sound and tempo.',
-    objective: 'Restore the PA in VENUE A, or the Vocals in VENUE B',
+    objective: 'Restore VENUE A PA, or VENUE B Vocals',
     objects: {
       a: 'Subwoofer A',
       b: 'Subwoofer B',
@@ -984,23 +984,23 @@ export const WORLD_EN = {
         place: 'Underground Floor · VENUE A',
         targetsLabel: 'Subwoofer A · Club Shutter · VENUE A PA',
         rhythmStyle: 'Deep 2-step sub-bass + rock-solid PA groove',
-        unlockLabel: 'Unlock VENUE A & Restore PA',
-        flowSteps: ['Sub A', 'Shutter', 'VENUE A', 'Restore PA']
+        unlockLabel: 'Unlock VENUE A & Restore VENUE A PA',
+        flowSteps: ['Subwoofer A', 'Club Shutter', 'VENUE A', 'VENUE A PA']
       },
       'venue-b': {
         name: 'VENUE B Route',
         shortName: 'VENUE B',
         place: 'Back Underground Floor · VENUE B',
-        targetsLabel: 'Sub B · Shutter · Garage Keys · Vocals',
+        targetsLabel: 'Subwoofer B · Club Shutter · Garage Keys · VENUE B Vocals',
         rhythmStyle: 'Skipping UK Garage off-beats + fast vocal chops',
-        unlockLabel: 'Unlock VENUE B & Restore Vocals',
-        flowSteps: ['Sub B', 'Shutter', 'Garage Keys', 'VENUE B', 'Vocals']
+        unlockLabel: 'Unlock VENUE B & Restore VENUE B Vocals',
+        flowSteps: ['Subwoofer B', 'Club Shutter', 'Garage Keys', 'VENUE B', 'VENUE B Vocals']
       }
     }
   },
   10: {
-    theme: 'Power up the Pink PA, then switch to Cyan bass to pass the signal forward.',
-    objective: 'Link Pink PA → Cyan PA and restore the Rooftop Harmony',
+    theme: 'Power up Pink Sector PA, then switch to Cyan bass to pass the signal forward.',
+    objective: 'Link Pink Sector PA → Cyan Sector PA and restore the Rooftop Harmony',
     objects: {
       a: 'Pink Neon',
       b: 'Light Controller',
@@ -1015,11 +1015,11 @@ export const WORLD_EN = {
       cyan: 'Cyan Sector',
       roof: 'Rooftop Stage'
     },
-    flowSteps: ['Pink Sector', 'Pink PA', 'Cyan Sector', 'Cyan PA', 'Rooftop']
+    flowSteps: ['Pink Sector', 'Pink Sector PA', 'Cyan Sector', 'Cyan Sector PA', 'Rooftop Stage']
   },
   11: {
-    theme: 'Hold the West power beat while linking the ad grid and East amp.',
-    objective: 'Unlock West Sector & Cross-District Link, restoring both towers',
+    theme: 'Hold the West power beat while linking the ad grid and East Sector Amp.',
+    objective: 'Unlock West Sector & Cross-District Link, and restore West Signal Tower & East Relay Tower',
     objects: {
       a: 'West Sector Power',
       b: 'Digital Billboard',
@@ -1033,7 +1033,7 @@ export const WORLD_EN = {
       west: 'West Sector',
       east: 'Cross-District Link'
     },
-    flowSteps: ['Unlock West Sector', 'West Signal Tower', 'East Amp', 'Cross-District Link', 'East Relay Tower']
+    flowSteps: ['Unlock West Sector', 'West Signal Tower', 'East Sector Amp', 'Cross-District Link', 'East Relay Tower']
   },
   12: {
     theme: 'Relay Harajuku, Retro, Underground, and Neon—switch basslines to unite the venue.',
@@ -1174,25 +1174,25 @@ export const STORY_EN = {
   chapters: [
     {
       numeral: 'CHAPTER 01',
-      title: 'CHAPTER 1: "MY FIRST JAM"',
+      title: '"MY FIRST JAM"',
       sub: 'AREA 01 — HARAJUKU POP · The First Beat',
       body: 'Riz starts right on her home turf in Harajuku, searching for a way to bring the broken music back.'
     },
     {
       numeral: 'CHAPTER 02',
-      title: 'CHAPTER 2: "OLD SOUNDS, NEW BEATS"',
+      title: '"OLD SOUNDS, NEW BEATS"',
       sub: 'AREA 02 — RETRO CULTURE · Echoes of Music',
       body: 'In the sunset district, arcade chips, vinyl spins, and dance grooves still hold sounds passed down through the years.'
     },
     {
       numeral: 'CHAPTER 03',
-      title: 'CHAPTER 3: "NO RULES, JUST BEATS"',
+      title: '"NO RULES, JUST BEATS"',
       sub: 'AREA 03 — UNDERGROUND · Your Own Rhythm',
       body: 'Murals, skate parks, and basement clubs. Out here, music lives free of anyone else’s blueprint.'
     },
     {
       numeral: 'CHAPTER 04',
-      title: 'CHAPTER 4: "CONNECT THE NIGHT"',
+      title: '"CONNECT THE NIGHT"',
       sub: 'AREA 04 — NEON FUTURE · Lights That Link the City',
       body: 'Inside the Neon District lies the signal path that links all four districts to the Final Festival.'
     }
@@ -1200,7 +1200,7 @@ export const STORY_EN = {
 
   finalChapterCard: {
     numeral: 'FINAL CHAPTER',
-    title: 'FINAL CHAPTER: "OUR BEAT"',
+    title: '"OUR BEAT"',
     sub: 'STAGE 12 — FINAL FESTIVAL · UNITY ANTHEM',
     body: 'Harajuku’s pop hooks. Retro’s timeless grooves. Underground’s untamed beats. Neon’s futuristic pulse. All four districts are ready for one final jam.'
   },

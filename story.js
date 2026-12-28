@@ -1070,7 +1070,7 @@ export function getStoryArchiveCatalog(storyFlags = {}, records = {}, testMode =
     items.push({
       id: `chapter-${ch.area}`,
       category: 'CHAPTER',
-      title: ch.title,
+      title: isEn ? `${ch.numeral} — ${ch.title}` : ch.title,
       sub: ch.sub,
       unlocked,
       steps: [{

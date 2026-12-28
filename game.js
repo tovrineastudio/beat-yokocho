@@ -970,6 +970,13 @@ function renderStoryStep() {
   }
 
   const overlay = $('story-overlay');
+  overlay.scrollTop = 0;
+  overlay.scrollLeft = 0;
+  const stageEl = $('stage');
+  if (stageEl) {
+    stageEl.scrollTop = 0;
+    stageEl.scrollLeft = 0;
+  }
   const accent = step.accent || '#ff4fa8';
   overlay.style.setProperty('--story-accent', accent);
   overlay.classList.remove('mood-vibrant', 'mood-mono', 'mood-spark', 'mood-fade', 'is-card-mode', 'is-still-scene');
