@@ -1,7 +1,11 @@
-// ビート横丁 — BEAT YOKOCHO Bilingual Localization Engine (JA / EN)
-// Natural American English localization preserving Japanese Street Culture × Music × Urban Fantasy.
+// ビート横丁 — BEAT YOKOCHO Multilingual Localization Engine (JA / EN / ES / PT-BR)
+// Natural localization preserving Japanese Street Culture × Music × Urban Fantasy.
+import { UI_TEXT_ES, GENRE_ES, PROP_TAG_ES, WORLD_ES, STORY_ES } from './i18n-es.js';
+import { UI_TEXT_PT_BR, GENRE_PT_BR, PROP_TAG_PT_BR, WORLD_PT_BR, STORY_PT_BR } from './i18n-pt-br.js';
+export { UI_TEXT_ES, GENRE_ES, PROP_TAG_ES, WORLD_ES, STORY_ES };
+export { UI_TEXT_PT_BR, GENRE_PT_BR, PROP_TAG_PT_BR, WORLD_PT_BR, STORY_PT_BR };
 
-export const SUPPORTED_LANGS = ['ja', 'en'];
+export const SUPPORTED_LANGS = ['ja', 'en', 'es', 'pt-BR'];
 
 let currentLang = 'ja';
 const langListeners = new Set();
@@ -9,8 +13,10 @@ const langListeners = new Set();
 export function normalizeLang(value) {
   if (typeof value !== 'string') return null;
   const v = value.trim().toLowerCase();
-  if (v === 'ja' || v.startsWith('ja-')) return 'ja';
-  if (v === 'en' || v.startsWith('en-')) return 'en';
+  if (v === 'ja' || v.startsWith('ja-') || v.startsWith('ja_')) return 'ja';
+  if (v === 'en' || v.startsWith('en-') || v.startsWith('en_')) return 'en';
+  if (v === 'es' || v.startsWith('es-') || v.startsWith('es_')) return 'es';
+  if (v === 'pt' || v === 'pt-br' || v === 'pt_br' || v.startsWith('pt-') || v.startsWith('pt_')) return 'pt-BR';
   return null;
 }
 
@@ -22,8 +28,10 @@ export function detectBrowserLang(nav = typeof navigator !== 'undefined' ? navig
   for (const code of candidates) {
     if (typeof code !== 'string') continue;
     const lc = code.trim().toLowerCase();
-    if (lc === 'ja' || lc.startsWith('ja-')) return 'ja';
-    if (lc === 'en' || lc.startsWith('en-')) return 'en';
+    if (lc === 'ja' || lc.startsWith('ja-') || lc.startsWith('ja_')) return 'ja';
+    if (lc === 'pt' || lc.startsWith('pt-') || lc.startsWith('pt_')) return 'pt-BR';
+    if (lc === 'es' || lc.startsWith('es-') || lc.startsWith('es_')) return 'es';
+    if (lc === 'en' || lc.startsWith('en-') || lc.startsWith('en_')) return 'en';
   }
   // International fallback for non-Japanese browser locales -> English
   return candidates.length ? 'en' : 'ja';
@@ -84,6 +92,8 @@ export const UI_TEXT = {
     langSwitchAria: '言語切替',
     langLabelJa: '日本語',
     langLabelEn: 'EN',
+    langLabelEs: 'ES',
+    langLabelPtBr: 'PT-BR',
 
     // Title screen
     titleAria: 'タイトル画面',
@@ -270,8 +280,8 @@ export const UI_TEXT = {
     calibVolPlayer: 'プレイヤー演奏音',
     calibVolSfx: '効果音・クリック (SFX)',
     calibLatencyInfo: 'オーディオ出力レイテンシ自動補正: {ms} ms',
-    calibLangTitle: '表示言語 / LANGUAGE',
-    calibLangHint: '日本語とEnglishを即座に切り替え、選択内容を保存します。',
+    calibLangTitle: '表示言語 / LANGUAGE / IDIOMA',
+    calibLangHint: '日本語・English・Español・PT-BRを即座に切り替え、選択内容を保存します。',
     calibPwaTitle: 'PWA・オフライン＆アップデート',
     calibPwaChecking: 'オフライン準備を確認中...',
     calibPwaInstall: '⬇ アプリとしてインストール',
@@ -370,6 +380,8 @@ export const UI_TEXT = {
     langSwitchAria: 'Language selector',
     langLabelJa: '日本語',
     langLabelEn: 'EN',
+    langLabelEs: 'ES',
+    langLabelPtBr: 'PT-BR',
 
     // Title screen
     titleAria: 'Title Screen',
@@ -556,8 +568,8 @@ export const UI_TEXT = {
     calibVolPlayer: 'Player Instrument',
     calibVolSfx: 'SFX & Clicks',
     calibLatencyInfo: 'Auto audio output latency compensation: {ms} ms',
-    calibLangTitle: 'Language / 言語',
-    calibLangHint: 'Switch between English and Japanese instantly. Your choice is saved automatically.',
+    calibLangTitle: 'Language / Idioma / 言語',
+    calibLangHint: 'Switch between Japanese, English, Spanish, and PT-BR instantly. Your choice is saved automatically.',
     calibPwaTitle: 'App, Offline & Updates',
     calibPwaChecking: 'Checking offline cache...',
     calibPwaInstall: '⬇ Install App',
@@ -629,7 +641,9 @@ export const UI_TEXT = {
     footerBrandName: 'BEAT YOKOCHO',
     footerHelpTouch: 'Tap the 5 bottom buttons when notes hit the left ring',
     footerHelpDesk: '← ↓ ↑ → & SPACE to play the streets  ·  ⚙ SETTINGS for Timing Offset'
-  }
+  },
+  es: UI_TEXT_ES,
+  'pt-BR': UI_TEXT_PT_BR
 };
 
 export function t(key, params = null, lang = currentLang) {
@@ -657,8 +671,10 @@ export const GENRE_EN = {
 };
 
 export function getGenreLabel(genre, lang = currentLang) {
-  if (lang !== 'en') return genre;
-  return GENRE_EN[genre] || genre;
+  if (lang === 'pt-BR') return GENRE_PT_BR[genre] || GENRE_EN[genre] || genre;
+  if (lang === 'es') return GENRE_ES[genre] || GENRE_EN[genre] || genre;
+  if (lang === 'en') return GENRE_EN[genre] || genre;
+  return genre;
 }
 
 // ============================================================================
@@ -678,8 +694,11 @@ export const PROP_TAG_EN = {
 };
 
 export function getPropTagLabel(tag, lang = currentLang) {
-  if (!tag || lang !== 'en') return tag;
-  return PROP_TAG_EN[tag] || tag;
+  if (!tag) return tag;
+  if (lang === 'pt-BR') return PROP_TAG_PT_BR[tag] || PROP_TAG_EN[tag] || tag;
+  if (lang === 'es') return PROP_TAG_ES[tag] || PROP_TAG_EN[tag] || tag;
+  if (lang === 'en') return PROP_TAG_EN[tag] || tag;
+  return tag;
 }
 
 // ============================================================================
@@ -1058,35 +1077,47 @@ export const WORLD_EN = {
   }
 };
 
+function getWorldPack(lang = currentLang) {
+  if (lang === 'pt-BR') return WORLD_PT_BR;
+  if (lang === 'es') return WORLD_ES;
+  if (lang === 'en') return WORLD_EN;
+  return null;
+}
+
 export function getStageTheme(stage, lang = currentLang) {
   if (!stage) return '';
-  if (lang !== 'en') return stage.theme;
-  return WORLD_EN[stage.number]?.theme || stage.theme;
+  const pack = getWorldPack(lang);
+  if (!pack) return stage.theme;
+  return pack[stage.number]?.theme || stage.theme;
 }
 
 export function getStageObjective(stage, lang = currentLang) {
   if (!stage) return '';
-  if (lang !== 'en') return stage.objective;
-  return WORLD_EN[stage.number]?.objective || stage.objective;
+  const pack = getWorldPack(lang);
+  if (!pack) return stage.objective;
+  return pack[stage.number]?.objective || stage.objective;
 }
 
 export function getObjectLabel(stage, objOrId, lang = currentLang) {
   const obj = typeof objOrId === 'string' ? stage?.byId?.[objOrId] : objOrId;
   const id = typeof objOrId === 'string' ? objOrId : obj?.id;
-  if (lang !== 'en') return obj?.label || id || '';
-  return WORLD_EN[stage?.number]?.objects?.[id] || obj?.label || id || '';
+  const pack = getWorldPack(lang);
+  if (!pack) return obj?.label || id || '';
+  return pack[stage?.number]?.objects?.[id] || obj?.label || id || '';
 }
 
 export function getLinkName(stage, linkOrId, lang = currentLang) {
   const link = typeof linkOrId === 'string' ? stage?.links?.find(l => l.id === linkOrId) : linkOrId;
   const id = typeof linkOrId === 'string' ? linkOrId : link?.id;
-  if (lang !== 'en') return link?.name || id || '';
-  return WORLD_EN[stage?.number]?.links?.[id] || link?.name || id || '';
+  const pack = getWorldPack(lang);
+  if (!pack) return link?.name || id || '';
+  return pack[stage?.number]?.links?.[id] || link?.name || id || '';
 }
 
 export function getRouteText(stage, routeChoice, lang = currentLang) {
   if (!routeChoice) return null;
-  if (lang !== 'en') {
+  const pack = getWorldPack(lang);
+  if (!pack) {
     return {
       name: routeChoice.name,
       shortName: routeChoice.name.replace('ルート', '').trim(),
@@ -1097,8 +1128,8 @@ export function getRouteText(stage, routeChoice, lang = currentLang) {
       flowSteps: (routeChoice.flowSteps || []).map(fs => fs.label)
     };
   }
-  const en = WORLD_EN[stage?.number]?.routes?.[routeChoice.id];
-  if (!en) {
+  const loc = pack[stage?.number]?.routes?.[routeChoice.id];
+  if (!loc) {
     return {
       name: routeChoice.name,
       shortName: routeChoice.name,
@@ -1109,17 +1140,18 @@ export function getRouteText(stage, routeChoice, lang = currentLang) {
       flowSteps: (routeChoice.flowSteps || []).map(fs => fs.label)
     };
   }
-  return en;
+  return loc;
 }
 
 export function getFlowStepLabel(stage, selectedRoute, stepIndex, fallbackLabel, lang = currentLang) {
-  if (lang !== 'en') return fallbackLabel;
+  const pack = getWorldPack(lang);
+  if (!pack) return fallbackLabel;
   const routeId = typeof selectedRoute === 'string' ? selectedRoute : selectedRoute?.id;
   if (routeId) {
-    const rt = WORLD_EN[stage?.number]?.routes?.[routeId];
+    const rt = pack[stage?.number]?.routes?.[routeId];
     if (rt?.flowSteps?.[stepIndex]) return rt.flowSteps[stepIndex];
   }
-  const lin = WORLD_EN[stage?.number]?.flowSteps;
+  const lin = pack[stage?.number]?.flowSteps;
   if (lin?.[stepIndex]) return lin[stepIndex];
   return fallbackLabel;
 }
@@ -1505,17 +1537,25 @@ export const STORY_EN = {
   }
 };
 
+export function getStoryPack(lang = currentLang) {
+  if (lang === 'pt-BR') return STORY_PT_BR;
+  if (lang === 'es') return STORY_ES;
+  if (lang === 'en') return STORY_EN;
+  return null;
+}
+
 export function getCharacterText(charObj, lang = currentLang) {
   if (!charObj) return { name: '', shortName: '', role: '' };
-  if (lang !== 'en') {
+  const pack = getStoryPack(lang);
+  if (!pack) {
     return {
       name: charObj.name,
       shortName: charObj.shortName || charObj.name,
       role: charObj.role || ''
     };
   }
-  const en = STORY_EN.characters[charObj.id];
-  return en || {
+  const loc = pack.characters[charObj.id];
+  return loc || {
     name: charObj.name,
     shortName: charObj.shortName || charObj.name,
     role: charObj.role || ''
@@ -1523,13 +1563,15 @@ export function getCharacterText(charObj, lang = currentLang) {
 }
 
 export function getInPlayCueText(cueId, fallbackText, lang = currentLang) {
-  if (lang !== 'en') return fallbackText;
-  return STORY_EN.inPlayCues[cueId] || fallbackText;
+  const pack = getStoryPack(lang);
+  if (!pack) return fallbackText;
+  return pack.inPlayCues[cueId] || fallbackText;
 }
 
 export function getRizuGenericLine(category, index = 0, fallback = '', lang = currentLang) {
-  if (lang !== 'en') return fallback;
-  const entry = STORY_EN.rizuGeneric[category];
+  const pack = getStoryPack(lang);
+  if (!pack) return fallback;
+  const entry = pack.rizuGeneric[category];
   if (Array.isArray(entry)) return entry[index % entry.length] || fallback;
   return entry || fallback;
 }

@@ -586,7 +586,7 @@ function setManualPause(on) {
   $('pause').hidden = !on;
   if (on) {
     const title = state.songChart ? ` ♪ ${state.songChart.title}` : '';
-    const sep = getLang() === 'en' ? ' · ' : ' ／ ';
+    const sep = getLang() !== 'ja' ? ' · ' : ' ／ ';
     $('pause-stage').textContent = `STAGE ${stageNo(state.stage.number)}${sep}${state.stage.name}${title}`;
     const goalText = state.selectedRoute
       ? getRouteText(state.stage, state.selectedRoute).unlockLabel
@@ -826,7 +826,7 @@ function selectStage(stage) {
   $('district').textContent = area.name;
   $('select').style.setProperty('--area-color', area.color);
   const clearedCount = Object.values(records).filter(r => r.clear).length;
-  const sep = getLang() === 'en' ? ' · ' : '　／　';
+  const sep = getLang() !== 'ja' ? ' · ' : '　／　';
   $('campaign-count').textContent = (testMode ? `TEST MODE${sep}` : '') + t('stageClearedCount', { cleared: clearedCount });
   $('campaign-fill').style.width = `${Math.round((clearedCount / 12) * 100)}%`;
 
@@ -845,12 +845,12 @@ function selectStage(stage) {
     button.classList.toggle('locked', !unlocked);
     button.classList.toggle('cleared', !!record?.clear);
     const rankInfo = cur
-      ? `${getLang() === 'en' ? ' · ' : '　'}RANK ${cur.rank} / ${cur.bestAccuracy ?? 0}%`
+      ? `${getLang() !== 'ja' ? ' · ' : '　'}RANK ${cur.rank} / ${cur.bestAccuracy ?? 0}%`
       : leg
         ? t('stageLegacyRank', { rank: leg.rank })
         : '';
     status.textContent =
-      'STAGE ' + stageNo(item.number) + (getLang() === 'en' ? ' · ' : '　') + (record?.clear ? 'CLEAR' : unlocked ? 'OPEN' : 'LOCKED') + rankInfo;
+      'STAGE ' + stageNo(item.number) + (getLang() !== 'ja' ? ' · ' : '　') + (record?.clear ? 'CLEAR' : unlocked ? 'OPEN' : 'LOCKED') + rankInfo;
     name.textContent = item.name;
   });
 
@@ -904,7 +904,7 @@ function selectStage(stage) {
         const tag = rr ? `${rr.rank}(${rr.bestAccuracy ?? 0}%)` : clearedRoutes.has(rc.id) ? '✓' : t('routeUnplayedShort');
         return `${rt.shortName} ${tag}`;
       })
-      .join(getLang() === 'en' ? ' · ' : '　·　');
+      .join(getLang() !== 'ja' ? ' · ' : '　·　');
     routesEl.textContent = t('stageRoutesPrefix', { summary });
     routesEl.hidden = false;
   } else {
@@ -1345,7 +1345,7 @@ function renderRouteCards(stage, focusIdx) {
 
     const place = document.createElement('div');
     place.className = 'rc-place';
-    const sep = getLang() === 'en' ? ' · ' : '　／　';
+    const sep = getLang() !== 'ja' ? ' · ' : '　／　';
     place.textContent = `${rt.place}${sep}${chart.metrics.totalNotes} NOTES`;
 
     const rows = document.createElement('div');
@@ -1423,7 +1423,7 @@ function openRouteSelect(stage, defaultRouteId = null) {
   routeFocusIndex = initialIdx;
 
   const songMeta = getSongMeta(stage.number);
-  const sep = getLang() === 'en' ? ' · ' : ' ／ ';
+  const sep = getLang() !== 'ja' ? ' · ' : ' ／ ';
   $('route-stage-meta').textContent = `STAGE ${stageNo(stage.number)}${sep}${stage.name}${sep}♪ ${songMeta.title} (${formatClock(songMeta.durationSec)})`;
   renderRouteCards(stage, routeFocusIndex);
   $('route-confirm').onclick = () => {
@@ -1794,7 +1794,7 @@ function checkAndOpenLinks(s, nowSec) {
     }
   }
   if (newlyOpened.length) {
-    const names = newlyOpened.map(l => getLinkName(stage, l)).join(getLang() === 'en' ? ' & ' : '・');
+    const names = newlyOpened.map(l => getLinkName(stage, l)).join(getLang() === 'pt-BR' ? ' e ' : getLang() === 'es' ? ' y ' : getLang() === 'en' ? ' & ' : '・');
     s.linkCue = {
       text: t('linkOpenedNotice', { names }),
       until: nowSec + 2.8
@@ -2398,7 +2398,7 @@ function renderResultsPanel({ s, stage, songChart, saved, routesCleared }) {
     finalJamCounts: s.finalJamCounts
   });
   const { rank, rhythmRank, accuracy, hitRate, finalJamAccuracy, maxCombo, nextGoal } = perf;
-  const sep = getLang() === 'en' ? ' · ' : ' ／ ';
+  const sep = getLang() !== 'ja' ? ' · ' : ' ／ ';
 
   $('result-stage').textContent = `STAGE ${stageNo(stage.number)}${sep}${stage.name}${sep}♪ ${songChart?.title || ''}`;
   $('result-status').textContent = s.clear
@@ -3099,7 +3099,7 @@ function updateAuditionPositionUI(posSec) {
   const bar = Math.min(audChart.totalBars, Math.floor(barFloat) + 1);
   const beat = Math.floor((barFloat % 1) * 4) + 1;
   const sec = audChart.sections.find(s => clamped >= s.startSec && clamped < s.endSec) || audChart.sections[audChart.sections.length - 1];
-  const sep = getLang() === 'en' ? ' · ' : ' ／ ';
+  const sep = getLang() !== 'ja' ? ' · ' : ' ／ ';
   $('aud-pos-text').textContent =
     `BAR ${String(bar).padStart(2, '0')}:${beat}${sep}${sec?.name || 'INTRO'}${sep}${formatClock(clamped)} / ${formatClock(audChart.durationSec)}`;
   $('aud-progress-fill').style.width = `${((clamped / audChart.durationSec) * 100).toFixed(1)}%`;
@@ -3674,7 +3674,7 @@ function switchLanguage(nextLang) {
   if (state.mode === 'select') selectStage(selected);
   if (state.mode === 'route-select') {
     const songMeta = getSongMeta(state.stage.number);
-    const sep = normalized === 'en' ? ' · ' : ' ／ ';
+    const sep = normalized !== 'ja' ? ' · ' : ' ／ ';
     $('route-stage-meta').textContent = `STAGE ${stageNo(state.stage.number)}${sep}${state.stage.name}${sep}♪ ${songMeta.title} (${formatClock(songMeta.durationSec)})`;
     renderRouteCards(state.stage, routeFocusIndex);
   }

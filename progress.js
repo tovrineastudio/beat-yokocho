@@ -38,6 +38,8 @@ const hasSet = value => value instanceof Set ? value : new Set(Array.isArray(val
 export function analyzeUnmetConditions(stage, { restored, opened, parts, selectedRoute = null } = {}) {
   const lang = getLang();
   const isEn = lang === 'en';
+  const isEs = lang === 'es';
+  const isPtBr = lang === 'pt-BR';
   const restoredSet = hasSet(restored);
   const openedSet = hasSet(opened);
   const currentRoles = parts instanceof Map ? parts.size : (Number.isFinite(parts) ? parts : 0);
@@ -128,25 +130,43 @@ export function analyzeUnmetConditions(stage, { restored, opened, parts, selecte
 
   for (const link of chosen.openedLinks) {
     const lname = getLinkName(stage, link, lang);
-    alreadyDone.push(isEn ? `${lname} unlocked ✓` : `「${lname}」開放済み ✓`);
+    alreadyDone.push(isPtBr ? `${lname} liberado ✓` : isEs ? `${lname} desbloqueado ✓` : isEn ? `${lname} unlocked ✓` : `「${lname}」開放済み ✓`);
   }
   for (const obj of chosen.restoredTargets) {
     const olabel = getObjectLabel(stage, obj, lang);
-    alreadyDone.push(isEn ? `${olabel} restored ✓` : `「${olabel}」復活済み ✓`);
+    alreadyDone.push(isPtBr ? `${olabel} restaurado ✓` : isEs ? `${olabel} restaurado ✓` : isEn ? `${olabel} restored ✓` : `「${olabel}」復活済み ✓`);
   }
   if (chosen.needRestored > 0 && chosen.remainRestored === 0) {
-    alreadyDone.push(isEn
-      ? `Restored targets ${chosen.currentRestored}/${chosen.needRestored} ✓`
-      : `復活対象数 ${chosen.currentRestored}/${chosen.needRestored} 達成 ✓`);
+    alreadyDone.push(isPtBr
+      ? `Alvos restaurados ${chosen.currentRestored}/${chosen.needRestored} ✓`
+      : isEs
+        ? `Objetivos restaurados ${chosen.currentRestored}/${chosen.needRestored} ✓`
+        : isEn
+          ? `Restored targets ${chosen.currentRestored}/${chosen.needRestored} ✓`
+          : `復活対象数 ${chosen.currentRestored}/${chosen.needRestored} 達成 ✓`);
   }
   if (chosen.needRoles > 0 && chosen.remainRoles === 0) {
-    alreadyDone.push(isEn
-      ? `Instrument parts ${chosen.currentRoles}/${chosen.needRoles} ✓`
-      : `音楽パート数 ${chosen.currentRoles}/${chosen.needRoles} 達成 ✓`);
+    alreadyDone.push(isPtBr
+      ? `Partes musicais ${chosen.currentRoles}/${chosen.needRoles} ✓`
+      : isEs
+        ? `Partes instrumentales ${chosen.currentRoles}/${chosen.needRoles} ✓`
+        : isEn
+          ? `Instrument parts ${chosen.currentRoles}/${chosen.needRoles} ✓`
+          : `音楽パート数 ${chosen.currentRoles}/${chosen.needRoles} 達成 ✓`);
   }
 
   for (const ml of chosen.missingLinks) {
-    if (isEn) {
+    if (isPtBr) {
+      const pairHint = ml.missingPairLabels.length
+        ? ` (Falta: ${ml.missingPairLabels.join(', ')})`
+        : '';
+      unmetItems.push(`Link obrigatório pendente: ${ml.name}${pairHint}`);
+    } else if (isEs) {
+      const pairHint = ml.missingPairLabels.length
+        ? ` (Falta: ${ml.missingPairLabels.join(', ')})`
+        : '';
+      unmetItems.push(`Falta link requerido: ${ml.name}${pairHint}`);
+    } else if (isEn) {
       const pairHint = ml.missingPairLabels.length
         ? ` (Need: ${ml.missingPairLabels.join(', ')})`
         : '';
@@ -159,7 +179,25 @@ export function analyzeUnmetConditions(stage, { restored, opened, parts, selecte
     }
   }
   for (const mt of chosen.missingTargets) {
-    if (isEn) {
+    if (isPtBr) {
+      const roleTag = mt.isFinal ? 'Alvo final não restaurado' : 'Alvo obrigatório não restaurado';
+      if (mt.gateName && !mt.gateOpen) {
+        unmetItems.push(`${roleTag}: ${mt.label} (Abra ${mt.gateName} primeiro)`);
+      } else if (mt.gateName && mt.gateOpen) {
+        unmetItems.push(`${roleTag}: ${mt.label} (Área aberta — toque a frase dele)`);
+      } else {
+        unmetItems.push(`${roleTag}: ${mt.label}`);
+      }
+    } else if (isEs) {
+      const roleTag = mt.isFinal ? 'Objetivo final sin restaurar' : 'Objetivo requerido sin restaurar';
+      if (mt.gateName && !mt.gateOpen) {
+        unmetItems.push(`${roleTag}: ${mt.label} (Abre ${mt.gateName} primero)`);
+      } else if (mt.gateName && mt.gateOpen) {
+        unmetItems.push(`${roleTag}: ${mt.label} (Zona abierta — toca su frase)`);
+      } else {
+        unmetItems.push(`${roleTag}: ${mt.label}`);
+      }
+    } else if (isEn) {
       const roleTag = mt.isFinal ? 'Unrestored Final Target' : 'Unrestored Required Target';
       if (mt.gateName && !mt.gateOpen) {
         unmetItems.push(`${roleTag}: ${mt.label} (Unlock ${mt.gateName} first)`);
@@ -180,26 +218,50 @@ export function analyzeUnmetConditions(stage, { restored, opened, parts, selecte
     }
   }
   if (chosen.needRestored > 0 && chosen.remainRestored > 0) {
-    unmetItems.push(isEn
-      ? `Not enough restored targets: ${chosen.currentRestored} / ${chosen.needRestored} (${chosen.remainRestored} more needed)`
-      : `復活対象数が不足：現在 ${chosen.currentRestored} / 必要 ${chosen.needRestored}（あと ${chosen.remainRestored} 対象）`);
+    unmetItems.push(isPtBr
+      ? `Faltam alvos restaurados: ${chosen.currentRestored} / ${chosen.needRestored} (faltam ${chosen.remainRestored})`
+      : isEs
+        ? `Faltan objetivos restaurados: ${chosen.currentRestored} / ${chosen.needRestored} (faltan ${chosen.remainRestored})`
+        : isEn
+          ? `Not enough restored targets: ${chosen.currentRestored} / ${chosen.needRestored} (${chosen.remainRestored} more needed)`
+          : `復活対象数が不足：現在 ${chosen.currentRestored} / 必要 ${chosen.needRestored}（あと ${chosen.remainRestored} 対象）`);
   }
   if (chosen.needRoles > 0 && chosen.remainRoles > 0) {
-    unmetItems.push(isEn
-      ? `Not enough instrument parts: ${chosen.currentRoles} / ${chosen.needRoles} (${chosen.remainRoles} more needed)`
-      : `音楽パート数が不足：現在 ${chosen.currentRoles} / 必要 ${chosen.needRoles}（あと ${chosen.remainRoles} パート）`);
+    unmetItems.push(isPtBr
+      ? `Faltam partes musicais: ${chosen.currentRoles} / ${chosen.needRoles} (faltam ${chosen.remainRoles})`
+      : isEs
+        ? `Faltan partes instrumentales: ${chosen.currentRoles} / ${chosen.needRoles} (faltan ${chosen.remainRoles})`
+        : isEn
+          ? `Not enough instrument parts: ${chosen.currentRoles} / ${chosen.needRoles} (${chosen.remainRoles} more needed)`
+          : `音楽パート数が不足：現在 ${chosen.currentRoles} / 必要 ${chosen.needRoles}（あと ${chosen.remainRoles} パート）`);
   }
 
-  let headline = isEn ? 'Song Ended: Clear conditions unmet' : '楽曲終了：クリア条件が未達成';
-  let nextAdvice = isEn
-    ? 'Hit each phrase cleanly to finish the remaining clear goals.'
-    : '各フレーズを演奏して未達成のクリア条件を完了しよう';
+  let headline = isPtBr ? 'Fim da faixa: condições não cumpridas' : isEs ? 'Fin del tema: condiciones sin cumplir' : isEn ? 'Song Ended: Clear conditions unmet' : '楽曲終了：クリア条件が未達成';
+  let nextAdvice = isPtBr
+    ? 'Toque cada frase com precisão para concluir as metas pendentes.'
+    : isEs
+      ? 'Toca cada frase con precisión para completar las metas pendientes.'
+      : isEn
+        ? 'Hit each phrase cleanly to finish the remaining clear goals.'
+        : '各フレーズを演奏して未達成のクリア条件を完了しよう';
 
   if (chosen.satisfied) {
-    headline = isEn ? 'All Clear Conditions Met' : 'クリア条件達成';
-    nextAdvice = isEn ? 'All clear conditions completed!' : '全クリア条件を達成しました';
+    headline = isPtBr ? 'Todas as condições cumpridas' : isEs ? 'Todas las condiciones cumplidas' : isEn ? 'All Clear Conditions Met' : 'クリア条件達成';
+    nextAdvice = isPtBr ? 'Você concluiu todas as condições!' : isEs ? '¡Completaste todas las condiciones!' : isEn ? 'All clear conditions completed!' : '全クリア条件を達成しました';
   } else if (chosen.missingLinks.length === 0 && chosen.missingTargets.length === 0 && chosen.remainRestored > 0) {
-    if (isEn) {
+    if (isPtBr) {
+      const openedName = chosen.openedLinks.map(l => getLinkName(stage, l, lang)).join(' e ');
+      headline = `Fim da faixa: faltam ${chosen.remainRestored} alvo(s) (${chosen.currentRestored}/${chosen.needRestored})`;
+      nextAdvice = openedName
+        ? `${openedName} já está aberto! Restaure mais ${chosen.remainRestored} alvo(s).`
+        : `Restaure mais ${chosen.remainRestored} alvo(s) para concluir a fase.`;
+    } else if (isEs) {
+      const openedName = chosen.openedLinks.map(l => getLinkName(stage, l, lang)).join(' y ');
+      headline = `Fin del tema: faltan ${chosen.remainRestored} objetivo(s) (${chosen.currentRestored}/${chosen.needRestored})`;
+      nextAdvice = openedName
+        ? `¡${openedName} ya está abierto! Restaura ${chosen.remainRestored} objetivo(s) más.`
+        : `Restaura ${chosen.remainRestored} objetivo(s) más para superar el escenario.`;
+    } else if (isEn) {
       const openedName = chosen.openedLinks.map(l => getLinkName(stage, l, lang)).join(' & ');
       headline = `Song Ended: Need ${chosen.remainRestored} more restored target(s) (${chosen.currentRestored}/${chosen.needRestored})`;
       nextAdvice = openedName
@@ -214,7 +276,19 @@ export function analyzeUnmetConditions(stage, { restored, opened, parts, selecte
     }
   } else if (chosen.missingLinks.length === 0 && chosen.missingTargets.length > 0) {
     const target = chosen.missingTargets[0];
-    if (isEn) {
+    if (isPtBr) {
+      const openedName = chosen.openedLinks.map(l => getLinkName(stage, l, lang)).join(' e ');
+      headline = `Fim da faixa: ${target.isFinal ? 'alvo final' : 'alvo obrigatório'} "${target.label}" não restaurado`;
+      nextAdvice = openedName
+        ? `${openedName} já está aberto! Acerte "${target.label}" na próxima tentativa.`
+        : `Acerte "${target.label}" na próxima tentativa para restaurá-lo.`;
+    } else if (isEs) {
+      const openedName = chosen.openedLinks.map(l => getLinkName(stage, l, lang)).join(' y ');
+      headline = `Fin del tema: ${target.isFinal ? 'objetivo final' : 'objetivo'} "${target.label}" sin restaurar`;
+      nextAdvice = openedName
+        ? `¡${openedName} ya está abierto! Toca "${target.label}" en tu próximo intento.`
+        : `Toca "${target.label}" en tu próximo intento para restaurarlo.`;
+    } else if (isEn) {
       const openedName = chosen.openedLinks.map(l => getLinkName(stage, l, lang)).join(' & ');
       headline = `Song Ended: ${target.isFinal ? 'Final target' : 'Required target'} "${target.label}" not restored`;
       nextAdvice = openedName
@@ -229,7 +303,33 @@ export function analyzeUnmetConditions(stage, { restored, opened, parts, selecte
     }
   } else if (chosen.missingLinks.length > 0) {
     const first = chosen.missingLinks[0];
-    if (isEn) {
+    if (isPtBr) {
+      headline = `Fim da faixa: faltou abrir o link "${first.name}"`;
+      const pairStep = first.missingPairLabels.length
+        ? `Restaure ${first.missingPairLabels.join(' e ')} para abrir ${first.name}`
+        : `Complete o link ${first.name}`;
+      if (chosen.remainRestored > 0) {
+        nextAdvice = `${pairStep} (${chosen.needRestored} alvos no total; faltam ${chosen.remainRestored})`;
+      } else if (chosen.missingTargets.length > 0) {
+        const finalTarget = chosen.missingTargets[chosen.missingTargets.length - 1];
+        nextAdvice = `${pairStep} → depois restaure ${finalTarget.label}`;
+      } else {
+        nextAdvice = pairStep;
+      }
+    } else if (isEs) {
+      headline = `Fin del tema: falta abrir el link "${first.name}"`;
+      const pairStep = first.missingPairLabels.length
+        ? `Restaura ${first.missingPairLabels.join(' y ')} para abrir ${first.name}`
+        : `Completa el enlace ${first.name}`;
+      if (chosen.remainRestored > 0) {
+        nextAdvice = `${pairStep} (${chosen.needRestored} objetivos en total; faltan ${chosen.remainRestored})`;
+      } else if (chosen.missingTargets.length > 0) {
+        const finalTarget = chosen.missingTargets[chosen.missingTargets.length - 1];
+        nextAdvice = `${pairStep} → luego restaura ${finalTarget.label}`;
+      } else {
+        nextAdvice = pairStep;
+      }
+    } else if (isEn) {
       headline = `Song Ended: Required Link "${first.name}" not opened`;
       const pairStep = first.missingPairLabels.length
         ? `Restore ${first.missingPairLabels.join(' & ')} to unlock ${first.name}`
@@ -257,7 +357,13 @@ export function analyzeUnmetConditions(stage, { restored, opened, parts, selecte
       }
     }
   } else if (chosen.remainRoles > 0) {
-    if (isEn) {
+    if (isPtBr) {
+      headline = `Fim da faixa: faltam ${chosen.remainRoles} parte(s) (${chosen.currentRoles}/${chosen.needRoles})`;
+      nextAdvice = `Restaure mais ${chosen.remainRoles} parte(s) musical(is) diferente(s).`;
+    } else if (isEs) {
+      headline = `Fin del tema: faltan ${chosen.remainRoles} parte(s) (${chosen.currentRoles}/${chosen.needRoles})`;
+      nextAdvice = `Restaura ${chosen.remainRoles} parte(s) instrumental(es) distinta(s).`;
+    } else if (isEn) {
       headline = `Song Ended: Need ${chosen.remainRoles} more instrument part(s) (${chosen.currentRoles}/${chosen.needRoles})`;
       nextAdvice = `Restore ${chosen.remainRoles} more unique instrument role(s).`;
     } else {
@@ -317,36 +423,51 @@ export function evaluatePerformance({ counts, maxCombo = 0, clear = false, unmet
   // Therefore keep the honest rhythmRank!
   const rank = rhythmRank;
 
-  const isEn = getLang() === 'en';
+  const lang = getLang();
+  const isEn = lang === 'en';
+  const isEs = lang === 'es';
+  const isPtBr = lang === 'pt-BR';
   let nextGoal = '';
   if (!clear) {
-    nextGoal = unmetSummary?.nextAdvice || (isEn
-      ? 'Hit each phrase cleanly to finish the remaining clear goals.'
-      : '各フレーズを演奏して未達成のクリア条件を完了しよう');
+    nextGoal = unmetSummary?.nextAdvice || (isPtBr
+      ? 'Toque cada frase com precisão para concluir as metas pendentes.'
+      : isEs
+        ? 'Toca cada frase con precisión para completar las metas pendientes.'
+        : isEn
+          ? 'Hit each phrase cleanly to finish the remaining clear goals.'
+          : '各フレーズを演奏して未達成のクリア条件を完了しよう');
   } else if (rank === 'S') {
-    nextGoal = isEn
-      ? '✦ TOP RANK S! Try an alternate route or aim for a Full Combo!'
-      : '✦ 最高ランク S 達成！別ルートのアレンジやフルコンボにも挑戦しよう';
+    nextGoal = isPtBr
+      ? '✦ RANK MÁXIMO S! Tente outra rota ou busque um Full Combo.'
+      : isEs
+        ? '✦ ¡RANGO MÁXIMO S! Prueba otra ruta o busca un Full Combo.'
+        : isEn
+          ? '✦ TOP RANK S! Try an alternate route or aim for a Full Combo!'
+          : '✦ 最高ランク S 達成！別ルートのアレンジやフルコンボにも挑戦しよう';
   } else if (rank === 'A') {
     const tips = [];
-    if (accuracy < 90) tips.push(isEn ? `+${90 - accuracy}% Accuracy (${accuracy}% → 90%)` : `精度をあと ${90 - accuracy}ポイント改善（現在 ${accuracy}% → 目標 90%）`);
-    if (hitRate < 94) tips.push(isEn ? `+${94 - hitRate}% Hit Rate (${hitRate}% → 94%)` : `成功率をあと ${94 - hitRate}ポイント改善（現在 ${hitRate}% → 目標 94%）`);
-    if (maxCombo < sComboTarget) tips.push(isEn ? `+${sComboTarget - maxCombo} Max Combo (Goal ${sComboTarget})` : `最大コンボあと ${sComboTarget - maxCombo}（目標 ${sComboTarget}）`);
-    nextGoal = isEn ? `For Rank S: ${tips.join(' · ')}` : `Sランクまで：${tips.join(' ／ ')}`;
+    if (accuracy < 90) tips.push(isPtBr ? `+${90 - accuracy}% Precisão (${accuracy}% → 90%)` : isEs ? `+${90 - accuracy}% Precisión (${accuracy}% → 90%)` : isEn ? `+${90 - accuracy}% Accuracy (${accuracy}% → 90%)` : `精度をあと ${90 - accuracy}ポイント改善（現在 ${accuracy}% → 目標 90%）`);
+    if (hitRate < 94) tips.push(isPtBr ? `+${94 - hitRate}% Acertos (${hitRate}% → 94%)` : isEs ? `+${94 - hitRate}% Aciertos (${hitRate}% → 94%)` : isEn ? `+${94 - hitRate}% Hit Rate (${hitRate}% → 94%)` : `成功率をあと ${94 - hitRate}ポイント改善（現在 ${hitRate}% → 目標 94%）`);
+    if (maxCombo < sComboTarget) tips.push(isPtBr ? `+${sComboTarget - maxCombo} Combo máx. (Meta ${sComboTarget})` : isEs ? `+${sComboTarget - maxCombo} Combo máx. (Meta ${sComboTarget})` : isEn ? `+${sComboTarget - maxCombo} Max Combo (Goal ${sComboTarget})` : `最大コンボあと ${sComboTarget - maxCombo}（目標 ${sComboTarget}）`);
+    nextGoal = isPtBr ? `Para Rank S: ${tips.join(' · ')}` : isEs ? `Para Rango S: ${tips.join(' · ')}` : isEn ? `For Rank S: ${tips.join(' · ')}` : `Sランクまで：${tips.join(' ／ ')}`;
   } else if (rank === 'B') {
     const tips = [];
-    if (accuracy < 78) tips.push(isEn ? `+${78 - accuracy}% Accuracy (${accuracy}% → 78%)` : `精度をあと ${78 - accuracy}ポイント改善（現在 ${accuracy}% → 目標 78%）`);
-    if (hitRate < 82) tips.push(isEn ? `+${82 - hitRate}% Hit Rate (${hitRate}% → 82%)` : `成功率をあと ${82 - hitRate}ポイント改善（現在 ${hitRate}% → 目標 82%）`);
-    nextGoal = isEn ? `For Rank A: ${tips.join(' · ')}` : `Aランクまで：${tips.join(' ／ ')}`;
+    if (accuracy < 78) tips.push(isPtBr ? `+${78 - accuracy}% Precisão (${accuracy}% → 78%)` : isEs ? `+${78 - accuracy}% Precisión (${accuracy}% → 78%)` : isEn ? `+${78 - accuracy}% Accuracy (${accuracy}% → 78%)` : `精度をあと ${78 - accuracy}ポイント改善（現在 ${accuracy}% → 目標 78%）`);
+    if (hitRate < 82) tips.push(isPtBr ? `+${82 - hitRate}% Acertos (${hitRate}% → 82%)` : isEs ? `+${82 - hitRate}% Aciertos (${hitRate}% → 82%)` : isEn ? `+${82 - hitRate}% Hit Rate (${hitRate}% → 82%)` : `成功率をあと ${82 - hitRate}ポイント改善（現在 ${hitRate}% → 目標 82%）`);
+    nextGoal = isPtBr ? `Para Rank A: ${tips.join(' · ')}` : isEs ? `Para Rango A: ${tips.join(' · ')}` : isEn ? `For Rank A: ${tips.join(' · ')}` : `Aランクまで：${tips.join(' ／ ')}`;
   } else if (rank === 'C') {
     const tips = [];
-    if (accuracy < 62) tips.push(isEn ? `+${62 - accuracy}% Accuracy (${accuracy}% → 62%)` : `精度をあと ${62 - accuracy}ポイント改善（現在 ${accuracy}% → 目標 62%）`);
-    if (hitRate < 68) tips.push(isEn ? `+${68 - hitRate}% Hit Rate (${hitRate}% → 68%)` : `成功率をあと ${68 - hitRate}ポイント改善（現在 ${hitRate}% → 目標 68%）`);
-    nextGoal = isEn ? `For Rank B: ${tips.join(' · ')}` : `Bランクまで：${tips.join(' ／ ')}`;
+    if (accuracy < 62) tips.push(isPtBr ? `+${62 - accuracy}% Precisão (${accuracy}% → 62%)` : isEs ? `+${62 - accuracy}% Precisión (${accuracy}% → 62%)` : isEn ? `+${62 - accuracy}% Accuracy (${accuracy}% → 62%)` : `精度をあと ${62 - accuracy}ポイント改善（現在 ${accuracy}% → 目標 62%）`);
+    if (hitRate < 68) tips.push(isPtBr ? `+${68 - hitRate}% Acertos (${hitRate}% → 68%)` : isEs ? `+${68 - hitRate}% Aciertos (${hitRate}% → 68%)` : isEn ? `+${68 - hitRate}% Hit Rate (${hitRate}% → 68%)` : `成功率をあと ${68 - hitRate}ポイント改善（現在 ${hitRate}% → 目標 68%）`);
+    nextGoal = isPtBr ? `Para Rank B: ${tips.join(' · ')}` : isEs ? `Para Rango B: ${tips.join(' · ')}` : isEn ? `For Rank B: ${tips.join(' · ')}` : `Bランクまで：${tips.join(' ／ ')}`;
   } else {
-    nextGoal = isEn
-      ? `For Rank C: +${Math.max(1, 45 - accuracy)}% Accuracy (${accuracy}% → 45%)`
-      : `Cランクまで：精度をあと ${Math.max(1, 45 - accuracy)}ポイント改善（現在 ${accuracy}% → 目標 45%）`;
+    nextGoal = isPtBr
+      ? `Para Rank C: +${Math.max(1, 45 - accuracy)}% Precisão (${accuracy}% → 45%)`
+      : isEs
+        ? `Para Rango C: +${Math.max(1, 45 - accuracy)}% Precisión (${accuracy}% → 45%)`
+        : isEn
+          ? `For Rank C: +${Math.max(1, 45 - accuracy)}% Accuracy (${accuracy}% → 45%)`
+          : `Cランクまで：精度をあと ${Math.max(1, 45 - accuracy)}ポイント改善（現在 ${accuracy}% → 目標 45%）`;
   }
 
   return { rank, rhythmRank, accuracy, hitRate, finalJamAccuracy, totalNotes, maxCombo, sComboTarget, nextGoal };
