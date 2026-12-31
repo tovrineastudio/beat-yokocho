@@ -1,5 +1,9 @@
 import { areas, roles, laneY } from './world.js';
-import { getPropTagLabel, getObjectLabel, getLinkName, getRouteText, t } from './i18n.js';
+import { getLang, getPropTagLabel, getObjectLabel, getLinkName, getRouteText, t } from './i18n.js';
+
+const uiCanvasFont = () => (getLang() === 'zh-TW'
+  ? '"Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif'
+  : '"M PLUS Rounded 1c", "Noto Sans TC", system-ui, sans-serif');
 
 const W = 1200;
 const H = 675;
@@ -378,7 +382,7 @@ export function preloadStageArt(stage) {
 // --- Fallback vector helpers ---
 function box(g, x, y, w, h, c) { g.fillStyle = c; g.fillRect(x, y, w, h); }
 function label(g, s, x, y, size, c, align = 'left', font = 'system-ui') {
-  g.font = `900 ${size}px ${font}`;
+  g.font = `900 ${size}px ${font === 'system-ui' ? uiCanvasFont() : font}`;
   g.textAlign = align;
   g.fillStyle = c;
   g.fillText(s, x, y);
@@ -553,7 +557,7 @@ function drawSprite(g, s, x, y, sat, opts = {}) {
     if (s.propTag) {
       g.filter = 'none';
       const tagText = getPropTagLabel(s.propTag);
-      g.font = '900 10px "M PLUS Rounded 1c", system-ui, sans-serif';
+      g.font = `900 10px ${uiCanvasFont()}`;
       const tw = Math.max(46, g.measureText(tagText).width + 14);
       roundRectPath(g, s.w / 2 - tw / 2, s.h - 15, tw, 17, 4);
       g.fillStyle = '#171124eb';
@@ -565,7 +569,7 @@ function drawSprite(g, s, x, y, sat, opts = {}) {
     }
     if (s.shopName) {
       g.filter = 'none';
-      g.font = '900 11px "M PLUS Rounded 1c", system-ui, sans-serif';
+      g.font = `900 11px ${uiCanvasFont()}`;
       g.textAlign = 'center';
       const plateW = Math.min(s.w - 14, g.measureText(s.shopName).width + 18);
       const plateY = s.shopPlateY ?? 10;
@@ -1188,7 +1192,7 @@ function drawJudgment(g, sx, sy, feedback, streak, time) {
 
   // Combo badge or sub-detail right underneath
   if (feedback.detail) {
-    g.font = '900 14px "M PLUS Rounded 1c", system-ui, sans-serif';
+    g.font = `900 14px ${uiCanvasFont()}`;
     g.strokeStyle = '#160d24';
     g.lineWidth = 4.5;
     g.strokeText(feedback.detail, 0, 24);
@@ -1224,7 +1228,7 @@ function drawOffscreenPointer(g, stage, targetObj, cam, viewW, pulse) {
   g.translate(px + (isRight ? bob : -bob), py);
   const objLabel = getObjectLabel(stage, targetObj);
   const labelText = (isRight ? `${objLabel} ▶` : `◀ ${objLabel}`);
-  g.font = '900 13px "M PLUS Rounded 1c", system-ui, sans-serif';
+  g.font = `900 13px ${uiCanvasFont()}`;
   const tw = g.measureText(labelText).width + 22;
   const boxX = isRight ? -tw : 0;
 
@@ -1532,7 +1536,7 @@ export function render(g, state) {
       // Stylized floating route banner
       const mid = (start + end) / 2;
       const tag = `${getLinkName(state.stage, link)} ✓`;
-      g.font = '900 12px "M PLUS Rounded 1c", system-ui, sans-serif';
+      g.font = `900 12px ${uiCanvasFont()}`;
       const tw = g.measureText(tag).width + 16;
       roundRectPath(g, mid - tw / 2, SIDEWALK_Y + 4, tw, 20, 5);
       g.fillStyle = '#150f24e6';
@@ -1663,7 +1667,7 @@ export function render(g, state) {
         ? t('finaleBannerGrand')
         : (routeTitle ? t('finaleBannerRoute', { route: routeTitle }) : t('finaleBannerClear'));
       g.save();
-      g.font = '900 18px "Archivo Black", "M PLUS Rounded 1c", system-ui, sans-serif';
+      g.font = `900 18px "Archivo Black", ${uiCanvasFont()}`;
       const tw = Math.min(W - 80, g.measureText(bannerTitle).width + 44);
       const bx = W / 2 - tw / 2;
       const by = 520;

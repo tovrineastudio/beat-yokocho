@@ -1794,7 +1794,7 @@ function checkAndOpenLinks(s, nowSec) {
     }
   }
   if (newlyOpened.length) {
-    const names = newlyOpened.map(l => getLinkName(stage, l)).join(getLang() === 'pt-BR' ? ' e ' : getLang() === 'es' ? ' y ' : getLang() === 'en' ? ' & ' : '・');
+    const names = newlyOpened.map(l => getLinkName(stage, l)).join(getLang() === 'zh-TW' ? ' 與 ' : getLang() === 'pt-BR' ? ' e ' : getLang() === 'es' ? ' y ' : getLang() === 'en' ? ' & ' : '・');
     s.linkCue = {
       text: t('linkOpenedNotice', { names }),
       until: nowSec + 2.8

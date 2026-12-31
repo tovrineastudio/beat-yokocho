@@ -32,6 +32,7 @@ export const UI_TEXT_ES = {
   langLabelEn: 'EN',
   langLabelEs: 'ES',
   langLabelPtBr: 'PT-BR',
+  langLabelZhTw: '繁體中文',
 
   // Title screen
   titleAria: 'Pantalla de título',
@@ -219,7 +220,7 @@ export const UI_TEXT_ES = {
   calibVolSfx: 'Efectos y clics',
   calibLatencyInfo: 'Compensación automática de latencia de audio: {ms} ms',
   calibLangTitle: 'Idioma / Language / 言語',
-  calibLangHint: 'Cambia entre japonés, inglés, español y PT-BR al instante. Tu elección se guarda sola.',
+  calibLangHint: 'Cambia entre japonés, inglés, español, PT-BR y 繁體中文 al instante. Tu elección se guarda sola.',
   calibPwaTitle: 'App, sin conexión y versiones',
   calibPwaChecking: 'Comprobando caché offline...',
   calibPwaInstall: '⬇ Instalar app',
