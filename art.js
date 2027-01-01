@@ -1,9 +1,12 @@
 import { areas, roles, laneY } from './world.js';
 import { getLang, getPropTagLabel, getObjectLabel, getLinkName, getRouteText, t } from './i18n.js';
 
-const uiCanvasFont = () => (getLang() === 'zh-TW'
-  ? '"Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif'
-  : '"M PLUS Rounded 1c", "Noto Sans TC", system-ui, sans-serif');
+const uiCanvasFont = () => {
+  const lang = getLang();
+  if (lang === 'ko-KR') return '"Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif';
+  if (lang === 'zh-TW') return '"Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif';
+  return '"M PLUS Rounded 1c", "Noto Sans TC", "Noto Sans KR", system-ui, sans-serif';
+};
 
 const W = 1200;
 const H = 675;

@@ -1,13 +1,15 @@
-// ビート横丁 — BEAT YOKOCHO Multilingual Localization Engine (JA / EN / ES / PT-BR / ZH-TW)
+// ビート横丁 — BEAT YOKOCHO Multilingual Localization Engine (JA / EN / ES / PT-BR / ZH-TW / KO-KR)
 // Natural localization preserving Japanese Street Culture × Music × Urban Fantasy.
 import { UI_TEXT_ES, GENRE_ES, PROP_TAG_ES, WORLD_ES, STORY_ES } from './i18n-es.js';
 import { UI_TEXT_PT_BR, GENRE_PT_BR, PROP_TAG_PT_BR, WORLD_PT_BR, STORY_PT_BR } from './i18n-pt-br.js';
 import { UI_TEXT_ZH_TW, GENRE_ZH_TW, PROP_TAG_ZH_TW, WORLD_ZH_TW, STORY_ZH_TW } from './i18n-zh-tw.js';
+import { UI_TEXT_KO_KR, GENRE_KO_KR, PROP_TAG_KO_KR, WORLD_KO_KR, STORY_KO_KR } from './i18n-ko-kr.js';
 export { UI_TEXT_ES, GENRE_ES, PROP_TAG_ES, WORLD_ES, STORY_ES };
 export { UI_TEXT_PT_BR, GENRE_PT_BR, PROP_TAG_PT_BR, WORLD_PT_BR, STORY_PT_BR };
 export { UI_TEXT_ZH_TW, GENRE_ZH_TW, PROP_TAG_ZH_TW, WORLD_ZH_TW, STORY_ZH_TW };
+export { UI_TEXT_KO_KR, GENRE_KO_KR, PROP_TAG_KO_KR, WORLD_KO_KR, STORY_KO_KR };
 
-export const SUPPORTED_LANGS = ['ja', 'en', 'es', 'pt-BR', 'zh-TW'];
+export const SUPPORTED_LANGS = ['ja', 'en', 'es', 'pt-BR', 'zh-TW', 'ko-KR'];
 
 let currentLang = 'ja';
 const langListeners = new Set();
@@ -24,6 +26,7 @@ export function normalizeLang(value) {
     v === 'zh-hk' || v === 'zh_hk' || v === 'zh-mo' || v === 'zh_mo' ||
     v.startsWith('zh-tw-') || v.startsWith('zh-hant-') || v.startsWith('zh_hant_')
   ) return 'zh-TW';
+  if (v === 'ko' || v === 'ko-kr' || v === 'ko_kr' || v.startsWith('ko-') || v.startsWith('ko_')) return 'ko-KR';
   return null;
 }
 
@@ -36,6 +39,7 @@ export function detectBrowserLang(nav = typeof navigator !== 'undefined' ? navig
     if (typeof code !== 'string') continue;
     const lc = code.trim().toLowerCase();
     if (lc === 'ja' || lc.startsWith('ja-') || lc.startsWith('ja_')) return 'ja';
+    if (lc === 'ko' || lc.startsWith('ko-') || lc.startsWith('ko_')) return 'ko-KR';
     if (
       lc === 'zh-tw' || lc === 'zh_tw' || lc === 'zh-hant' || lc === 'zh_hant' ||
       lc === 'zh-hk' || lc === 'zh_hk' || lc === 'zh-mo' || lc === 'zh_mo' ||
@@ -107,6 +111,7 @@ export const UI_TEXT = {
     langLabelEs: 'ES',
     langLabelPtBr: 'PT-BR',
     langLabelZhTw: '繁體中文',
+    langLabelKoKr: '한국어',
 
     // Title screen
     titleAria: 'タイトル画面',
@@ -294,7 +299,7 @@ export const UI_TEXT = {
     calibVolSfx: '効果音・クリック (SFX)',
     calibLatencyInfo: 'オーディオ出力レイテンシ自動補正: {ms} ms',
     calibLangTitle: '表示言語 / LANGUAGE / IDIOMA',
-    calibLangHint: '日本語・English・Español・PT-BR・繁體中文を即座に切り替え、選択内容を保存します。',
+    calibLangHint: '日本語・English・Español・PT-BR・繁體中文・한국어を即座に切り替え、選択内容を保存します。',
     calibPwaTitle: 'PWA・オフライン＆アップデート',
     calibPwaChecking: 'オフライン準備を確認中...',
     calibPwaInstall: '⬇ アプリとしてインストール',
@@ -396,6 +401,7 @@ export const UI_TEXT = {
     langLabelEs: 'ES',
     langLabelPtBr: 'PT-BR',
     langLabelZhTw: '繁體中文',
+    langLabelKoKr: '한국어',
 
     // Title screen
     titleAria: 'Title Screen',
@@ -583,7 +589,7 @@ export const UI_TEXT = {
     calibVolSfx: 'SFX & Clicks',
     calibLatencyInfo: 'Auto audio output latency compensation: {ms} ms',
     calibLangTitle: 'Language / Idioma / 言語',
-    calibLangHint: 'Switch between Japanese, English, Spanish, PT-BR, and 繁體中文 instantly. Your choice is saved automatically.',
+    calibLangHint: 'Switch between Japanese, English, Spanish, PT-BR, 繁體中文, and 한국어 instantly. Your choice is saved automatically.',
     calibPwaTitle: 'App, Offline & Updates',
     calibPwaChecking: 'Checking offline cache...',
     calibPwaInstall: '⬇ Install App',
@@ -658,7 +664,8 @@ export const UI_TEXT = {
   },
   es: UI_TEXT_ES,
   'pt-BR': UI_TEXT_PT_BR,
-  'zh-TW': UI_TEXT_ZH_TW
+  'zh-TW': UI_TEXT_ZH_TW,
+  'ko-KR': UI_TEXT_KO_KR
 };
 
 export function t(key, params = null, lang = currentLang) {
@@ -686,6 +693,7 @@ export const GENRE_EN = {
 };
 
 export function getGenreLabel(genre, lang = currentLang) {
+  if (lang === 'ko-KR') return GENRE_KO_KR[genre] || GENRE_EN[genre] || genre;
   if (lang === 'zh-TW') return GENRE_ZH_TW[genre] || GENRE_EN[genre] || genre;
   if (lang === 'pt-BR') return GENRE_PT_BR[genre] || GENRE_EN[genre] || genre;
   if (lang === 'es') return GENRE_ES[genre] || GENRE_EN[genre] || genre;
@@ -711,6 +719,7 @@ export const PROP_TAG_EN = {
 
 export function getPropTagLabel(tag, lang = currentLang) {
   if (!tag) return tag;
+  if (lang === 'ko-KR') return PROP_TAG_KO_KR[tag] || PROP_TAG_EN[tag] || tag;
   if (lang === 'zh-TW') return PROP_TAG_ZH_TW[tag] || PROP_TAG_EN[tag] || tag;
   if (lang === 'pt-BR') return PROP_TAG_PT_BR[tag] || PROP_TAG_EN[tag] || tag;
   if (lang === 'es') return PROP_TAG_ES[tag] || PROP_TAG_EN[tag] || tag;
@@ -1095,6 +1104,7 @@ export const WORLD_EN = {
 };
 
 function getWorldPack(lang = currentLang) {
+  if (lang === 'ko-KR') return WORLD_KO_KR;
   if (lang === 'zh-TW') return WORLD_ZH_TW;
   if (lang === 'pt-BR') return WORLD_PT_BR;
   if (lang === 'es') return WORLD_ES;
@@ -1556,6 +1566,7 @@ export const STORY_EN = {
 };
 
 export function getStoryPack(lang = currentLang) {
+  if (lang === 'ko-KR') return STORY_KO_KR;
   if (lang === 'zh-TW') return STORY_ZH_TW;
   if (lang === 'pt-BR') return STORY_PT_BR;
   if (lang === 'es') return STORY_ES;

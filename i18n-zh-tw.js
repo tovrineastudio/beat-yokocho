@@ -30,6 +30,7 @@ export const UI_TEXT_ZH_TW = {
   langLabelEs: 'ES',
   langLabelPtBr: 'PT-BR',
   langLabelZhTw: '繁體中文',
+  langLabelKoKr: '한국어',
 
   // Title screen
   titleAria: '標題畫面',
@@ -217,7 +218,7 @@ export const UI_TEXT_ZH_TW = {
   calibVolSfx: '音效／節拍 (SFX)',
   calibLatencyInfo: '音訊輸出延遲自動補償：{ms} ms',
   calibLangTitle: '顯示語言 / LANGUAGE / IDIOMA',
-  calibLangHint: '即時切換日本語、English、Español、PT-BR 與繁體中文，設定會自動儲存。',
+  calibLangHint: '即時切換日本語、English、Español、PT-BR、繁體中文與한국어，設定會自動儲存。',
   calibPwaTitle: '應用程式、離線與更新',
   calibPwaChecking: '正在確認離線準備狀態...',
   calibPwaInstall: '⬇ 安裝為應用程式',
